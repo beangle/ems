@@ -67,7 +67,7 @@ lazy val portal = (project in file("portal"))
     // 因此用 provided 让其进入 native-image 类路径，同时不打进 WAR、不随 POM 传递。
     libraryDependencies ++= Seq(
       "org.beangle.bas" % "beangle-bas-engine" % "0.14.0" % "provided",
-      "org.apache.tomcat.embed" % "tomcat-embed-core" % "11.0.27" % "provided" exclude("org.apache.tomcat", "tomcat-annotations-api")
+      (tomcat_embed_core % "provided").exclude("org.apache.tomcat" % "tomcat-annotations-api")
     )
   )
   .dependsOn(app)
