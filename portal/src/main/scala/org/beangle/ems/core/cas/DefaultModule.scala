@@ -22,6 +22,7 @@ import org.beangle.commons.collection.Collections
 import org.beangle.commons.config.Config
 import org.beangle.commons.xml.Document
 import org.beangle.ems.app.{Ems, EmsApp}
+import org.beangle.ems.core.security.service.MfaPolicyService
 import org.beangle.ems.core.security.service.impl.OAuthServiceImpl
 import org.beangle.ids.cas.CasSetting
 import org.beangle.ids.cas.web.helper.CasLocalEntryPoint
@@ -173,7 +174,18 @@ class DefaultModule extends BindModule, Config.Provider {
           case Some(pronly) => datas += ("login.passwordReadOnly" -> pronly)
           case None => datas.getOrElseUpdate("login.passwordReadOnly", "false")
         }
+        (e \ "mfa").headOption foreach { mfa =>
+          MfaConfigReader.parseMfa(mfa) match {
+            case Left(error) => throw new IllegalArgumentException(s"config/login/mfa: $error")
+            case Right(config) =>
+              datas += ("login.mfa.enabled" -> config.enabled.toString)
+              datas += ("login.mfa.methods" -> config.methods.map(_.text).toSeq.sorted.mkString(","))
+          }
+        }
       }
+
+      datas.getOrElseUpdate("login.mfa.enabled", "false")
+      datas.getOrElseUpdate("login.mfa.methods", "totp")
 
       if (!datas.contains("login.origin")) {
         datas += ("login.key" -> Ems.base)

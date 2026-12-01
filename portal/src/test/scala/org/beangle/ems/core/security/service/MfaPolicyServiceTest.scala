@@ -1,0 +1,43 @@
+/*
+ * Copyright (C) 2005, The Beangle Software.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package org.beangle.ems.core.security.service
+
+import org.beangle.ids.mfa.MfaMethod
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatest.matchers.should.Matchers
+
+class MfaPolicyServiceTest extends AnyFunSuite, Matchers {
+
+  test("parse enabled policy with supported methods") {
+    MfaPolicyService.parse(true, "totp,sms") should be(
+      Right(MfaPolicyConfig(true, Set(MfaMethod.Totp, MfaMethod.Sms)))
+    )
+  }
+
+  test("enabled policy requires at least one supported method") {
+    MfaPolicyService.parse(true, "") should be(Left("启用二次验证时至少配置一种方式: totp 或 sms"))
+  }
+
+  test("unknown methods are rejected instead of silently ignored") {
+    MfaPolicyService.parse(true, "totp,email") should be(Left("不支持的二次验证方式: email"))
+  }
+
+  test("disabled policy accepts empty methods and does not trigger mfa") {
+    MfaPolicyService.parse(false, "") should be(Right(MfaPolicyConfig(false, Set.empty)))
+  }
+}

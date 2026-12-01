@@ -74,6 +74,8 @@ alter table ems.se_role_app_envs add constraint idx_role_app_env unique (role_id
 alter table ems.se_role_app_envs add constraint pk_g5r31tly8t7ue77xpqfkgj0bp primary key (id);
 alter table ems.se_session_configs add constraint idx_session_config unique (domain_id,category_id);
 alter table ems.se_session_configs add constraint pk_pp3vns65x9utg2vwtogp2cao8 primary key (id);
+alter table ems.se_user_mfa_credentials add constraint idx_user_mfa_credential unique (user_id,"method");
+alter table ems.se_user_mfa_credentials add constraint pk_kary98wl7hwkh09n6jhiifhwy primary key (id);
 alter table ems.usr_avatars add constraint pk_evhoecg5aoxqjlhw3emfuevip primary key (id);
 alter table ems.usr_categories add constraint idx_user_category unique (org_id,name);
 alter table ems.usr_categories add constraint pk_j6l4jh94s3ga3ncv15fg7kjl4 primary key (id);

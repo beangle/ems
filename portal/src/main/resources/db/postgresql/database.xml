@@ -976,6 +976,20 @@
             <unique-key name="idx_session_config" columns="domain_id,category_id"/>
           </constraints>
         </table>
+        <table name="se_user_mfa_credentials" comment="用户二次验证凭证">
+          <columns>
+            <column name="id" type="bigint" nullable="false" comment="非业务主键:auto_increment"/>
+            <column name="confirmed_at" type="timestamptz" nullable="false" comment="确认时间"/>
+            <column name="&quot;method&quot;" type="varchar(20)" nullable="false" comment="验证方式"/>
+            <column name="secret_cipher" type="varchar(500)" nullable="false" comment="密钥密文"/>
+            <column name="user_id" type="bigint" nullable="false" comment="用户ID"/>
+          </columns>
+          <constraints>
+            <primary-key name="pk_kary98wl7hwkh09n6jhiifhwy" columns="id"/>
+            <foreign-key name="fk_kbmuj4xbx96nl0oixutptpavd" column="user_id" referenced-table="ems.usr_users" referenced-column="id"/>
+            <unique-key name="idx_user_mfa_credential" columns="user_id,&quot;method&quot;"/>
+          </constraints>
+        </table>
         <table name="usr_avatars" comment="头像">
           <columns>
             <column name="id" type="varchar(50)" nullable="false" comment="非业务主键:assigned"/>

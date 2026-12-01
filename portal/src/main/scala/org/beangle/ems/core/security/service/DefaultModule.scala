@@ -19,6 +19,8 @@ package org.beangle.ems.core.security.service
 
 import org.beangle.commons.cdi.BindModule
 import org.beangle.ems.core.security.service.impl.*
+import org.beangle.ids.mfa.{MfaAuthenticationService, MfaChallengeService, MfaSmsChallengeService, MfaTotpService}
+import org.beangle.security.mfa.{MfaSecretCipher, TotpSecretGenerator}
 
 class DefaultModule extends BindModule {
 
@@ -33,5 +35,19 @@ class DefaultModule extends BindModule {
     bind(classOf[LoginEventTracker])
     bind(classOf[LogoutEventTracker])
     bind(classOf[OverTypeLoginEventTracker])
+
+    // 登录二次验证
+    bind(classOf[MfaSecretCipher]).constructor($("login.key"))
+    bind(classOf[MfaQrCodeRenderer])
+    bind(classOf[MfaChallengeService]).nowire("cache")
+      .property("ttlSeconds", $("login.mfa.challengeTtlSeconds:600"))
+    bind(classOf[MfaTotpService]).nowire("replayCache")
+    bind(classOf[TotpSecretGenerator])
+    bind(classOf[MfaPolicyService])
+      .property("enabledConfig", $("login.mfa.enabled"))
+      .property("methodsConfig", $("login.mfa.methods"))
+    bind(classOf[MfaCredentialService])
+    bind(classOf[MfaSmsChallengeService]).constructor($("login.key"))
+    bind(classOf[MfaAuthenticationService])
   }
 }

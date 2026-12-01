@@ -79,6 +79,13 @@ object DefaultMapping extends MappingModule {
       index("idx_session_config", true, e.domain, e.category)
     }
 
+    bind[UserMfaCredential].declare { e =>
+      e.user & e.method & e.secretCipher & e.confirmedAt are notnull
+      e.method is length(20)
+      e.secretCipher is length(500)
+      index("idx_user_mfa_credential", true, e.user, e.method)
+    }
+
     bind[SessionEvent].declare { e =>
       e.principal & e.username & e.name are length(100)
       e.detail is length(1000)
@@ -89,7 +96,7 @@ object DefaultMapping extends MappingModule {
       e.scope is(length(200), column("scope_"))
     }
 
-    all.except(classOf[SessionEvent], classOf[OAuthToken]).cacheAll()
+    all.except(classOf[SessionEvent], classOf[OAuthToken], classOf[UserMfaCredential]).cacheAll()
   }
 
 }

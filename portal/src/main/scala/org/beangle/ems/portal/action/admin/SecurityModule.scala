@@ -31,6 +31,7 @@ class SecurityModule extends BindModule {
     bind(classOf[security.FuncResourceAction], classOf[security.MenuAction], classOf[security.ChannelAction])
     bind(classOf[security.DataPermissionAction], classOf[security.DashboardAction])
     bind(classOf[security.DataResourceAction], classOf[security.PermissionAction])
+    bind(classOf[security.MfaConfigAction])
 
     bind(classOf[session.IndexAction])
     bind(classOf[session.ConfigAction])

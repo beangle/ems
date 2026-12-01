@@ -103,3 +103,9 @@ OAuthToken.issuedAt=颁发时间
 OAuthToken.expiredAt=过期时间
 
 OAuthCode=OAuth授权码
+
+UserMfaCredential=用户二次验证凭证
+UserMfaCredential.user=用户
+UserMfaCredential.method=验证方式
+UserMfaCredential.secretCipher=密钥密文
+UserMfaCredential.confirmedAt=确认时间

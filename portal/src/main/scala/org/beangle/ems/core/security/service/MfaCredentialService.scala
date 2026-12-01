@@ -1,0 +1,83 @@
+/*
+ * Copyright (C) 2005, The Beangle Software.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package org.beangle.ems.core.security.service
+
+import org.beangle.commons.codec.binary.Base32
+import org.beangle.data.dao.EntityDao
+import org.beangle.ems.core.security.model.UserMfaCredential
+import org.beangle.ems.core.user.service.UserService
+import org.beangle.ids.mfa.{MfaCredentialStore, MfaMethod}
+import org.beangle.security.mfa.MfaSecretCipher
+import scala.compiletime.uninitialized
+
+import java.time.Instant
+
+/** TOTP 凭证的绑定、读取与管理员重置。 */
+class MfaCredentialService extends MfaCredentialStore {
+
+  var entityDao: EntityDao = uninitialized
+  var userService: UserService = uninitialized
+  var cipher: MfaSecretCipher = uninitialized
+
+  def find(username: String): Option[UserMfaCredential] = {
+    userService.get(username).flatMap { user =>
+      entityDao.findBy(classOf[UserMfaCredential], "user" -> user, "method" -> MfaMethod.Totp.text).headOption
+    }
+  }
+
+  override def hasTotp(username: String): Boolean = find(username).nonEmpty
+
+  /** 解密后的原始密钥；失败时返回 None，不向外抛异常消息。 */
+  override def secretOf(username: String): Option[Array[Byte]] = {
+    find(username).flatMap { credential =>
+      try Some(Base32.decode(cipher.decrypt(credential.secretCipher)))
+      catch {
+        case _: Throwable => None
+      }
+    }
+  }
+
+  /** 确认绑定后落库；同一用户同一方式只保留一条。 */
+  override def bindTotp(username: String, secret: Array[Byte]): Boolean = {
+    userService.get(username) match {
+      case None => false
+      case Some(user) =>
+        val credential = entityDao.findBy(classOf[UserMfaCredential], "user" -> user, "method" -> MfaMethod.Totp.text).headOption
+          .getOrElse {
+            val created = new UserMfaCredential
+            created.user = user
+            created.method = MfaMethod.Totp.text
+            created
+          }
+        credential.secretCipher = cipher.encrypt(Base32.encode(secret))
+        credential.confirmedAt = Instant.now
+        entityDao.saveOrUpdate(credential)
+        true
+    }
+  }
+
+  /** 管理员重置：只删除目标用户的 TOTP 凭证，返回是否删除。 */
+  def reset(username: String): Boolean = {
+    find(username) match {
+      case None => false
+      case Some(credential) =>
+        entityDao.remove(credential)
+        true
+    }
+  }
+}

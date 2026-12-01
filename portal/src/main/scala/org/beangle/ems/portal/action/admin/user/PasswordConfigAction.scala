@@ -19,8 +19,8 @@ package org.beangle.ems.portal.action.admin.user
 
 import org.beangle.ems.core.config.service.DomainService
 import org.beangle.ems.core.user.model.PasswordConfig
-import org.beangle.webmvc.view.View
 import org.beangle.she.webmvc.RestfulAction
+import org.beangle.webmvc.view.View
 import scala.compiletime.uninitialized
 
 class PasswordConfigAction extends RestfulAction[PasswordConfig] {
