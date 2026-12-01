@@ -19,9 +19,7 @@ package org.beangle.ems.core
 
 import org.beangle.commons.cdi.BindModule
 import org.beangle.commons.xml.Document
-import org.beangle.cron.{CronTaskRegistrar, Scheduler}
 import org.beangle.ems.app.EmsApp
-import org.beangle.ems.ws.job.CronTaskRefresher
 import org.beangle.notify.sms.{DefaultSmsCodeService, SmsSenderFactory}
 
 import java.io.FileInputStream

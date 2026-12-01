@@ -88,12 +88,7 @@
       <interceptor name="web.Interceptor.cas"/>
       <interceptor name="web.Interceptor.hibernate"/>
     </profile>
-    <profile package="org.beangle.ids.cas.web.action">
-      <url path="/cas" suffix="" style="seo"/>
-      <interceptor name="web.Interceptor.cas"/>
-      <interceptor name="web.Interceptor.hibernate"/>
-    </profile>
-    <profile package="org.beangle.ids.cas.web.ws">
+    <profile package="org.beangle.ems.cas.ws">
       <url path="/cas" suffix="" style="seo"/>
       <interceptor name="web.Interceptor.hibernate"/>
     </profile>

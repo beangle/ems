@@ -24,7 +24,7 @@ import org.beangle.ems.app.Ems
 import org.beangle.ems.app.log.WebBusinessLogger
 import org.beangle.ems.core.user.model.User
 import org.beangle.ids.cas.ticket.TicketRegistry
-import org.beangle.ids.cas.web.helper.SessionHelper
+import org.beangle.ems.cas.helper.SessionHelper
 import org.beangle.security.Securities
 import org.beangle.security.authc.DBCredentialStore
 import org.beangle.security.codec.DefaultPasswordEncoder

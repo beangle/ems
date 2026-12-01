@@ -18,8 +18,8 @@
 package org.beangle.ems.core.user.service.impl
 
 import org.beangle.ems.core.user.service.UserService
-import org.beangle.ids.cas.service.UserMobileProvider
-import org.beangle.ids.cas.service.UserMobileProvider.MobileInfo
+import org.beangle.ids.service.UserMobileProvider
+import org.beangle.ids.service.UserMobileProvider.MobileInfo
 import scala.compiletime.uninitialized
 
 class DefaultUserMobileProvider extends UserMobileProvider {

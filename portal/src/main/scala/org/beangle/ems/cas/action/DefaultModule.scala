@@ -19,18 +19,19 @@ package org.beangle.ems.cas.action
 
 import org.beangle.commons.cdi.BindModule
 import org.beangle.ems.app.Ems
-import org.beangle.ids.cas.service.LoginRetryServiceImpl
-import org.beangle.ids.cas.web.action.{AuthAction, LoginAction, LogoutAction, OAuthAction, QrcodeAction, SmsLoginAction}
+import org.beangle.ems.cas.helper.LoginBrandingService
+import org.beangle.ids.service.LoginRetryServiceImpl
 import org.beangle.ids.cas.web.helper.CaptchaHelper
-import org.beangle.ids.cas.web.ws.{ServiceValidateAction, SessionAction}
+import org.beangle.ems.cas.ws.{ServiceValidateAction, SessionAction}
 import org.beangle.notify.sms.SmsCodeService
 
 class DefaultModule extends BindModule {
   override def binding(): Unit = {
     bind(classOf[IndexAction])
     bind(classOf[SafetyAction])
+    bind(classOf[LoginBrandingService])
     //standard cas action
-    bind(classOf[LoginAction])
+    bind(classOf[LoginAction]).nowire("csrfDefender")
     bind(classOf[SmsLoginAction]).onExist(classOf[SmsCodeService])
     bind(classOf[ServiceValidateAction])
     bind(classOf[LogoutAction])
