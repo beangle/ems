@@ -164,15 +164,44 @@ CAS Action 位于 `cas/action`，由 `cas/action/DefaultModule.scala` 绑定（L
 
 自定义模板放置到 `file:///opt/ems/custom-templates/org/beangle/ems/cas/action/login/index.ftl` 即覆盖内置登录页。
 
-### 7.4 登录页品牌资源
+### 7.4 登录设置
 
-登录、短信登录和二次验证页面不再由 Action 把品牌对象塞进模板，而是由浏览器请求公开 JSON：
+登录、短信登录和二次验证页面通过公开 JSON 获取品牌信息和登录能力：
 
 ```text
-GET /api/platform/login/resources?format=json
+GET /api/platform/login/settings?format=json
 ```
 
-返回 `systemName`、`systemCode`、`systemLogoUrl`，以及 `org.name`、`org.shortName`、`org.logoUrl`、`org.wwwUrl`。数据与 `domain.json` 同源，来自 `DomainService`；接口匿名可访问并按 15 秒缓存。登录页和组织角标使用组织 logo，组织 logo 不可用时回退系统 logo，不再生成组织文字标记。
+```json
+{
+  "systemName": "教学服务系统",
+  "systemCode": "urp",
+  "systemLogoUrl": "https://example.org/system.png",
+  "org": {
+    "name": "示例大学",
+    "shortName": "示例",
+    "logoUrl": "https://example.org/org.png",
+    "wwwUrl": "https://example.org"
+  },
+  "login": {
+    "remote": {"enabled": false, "showSwitch": false},
+    "sms": {"enabled": false},
+    "qrcode": {"enabled": true},
+    "captcha": {"enabled": false},
+    "mfa": {"enabled": false, "methods": ["totp"]}
+  }
+}
+```
+
+品牌数据与 `domain.json` 同源，来自 `DomainService`；登录能力来自 `CasSetting` 和 `MfaPolicyProvider`。该接口匿名可访问并按 15 秒缓存，因为它只暴露配置，不生成验证码。登录页和组织角标使用组织 logo，组织 logo 不可用时回退系统 logo。
+
+独立前端在 `login.captcha.enabled=true` 时再请求验证码资源：
+
+```text
+GET /api/platform/login/settings/captcha?format=json
+```
+
+返回 `imageUrl` 和 `checkUrl`，同时写入当前会话的 `CAPTCHA_ID` Cookie。该接口不能缓存；验证码图片地址可用时间戳追加查询参数来刷新。
 
 ---
 

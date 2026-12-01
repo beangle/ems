@@ -352,6 +352,18 @@ class MfaLoginFlowTest extends AnyFunSuite, Matchers {
     result.viewModel.hasError should be(true)
   }
 
+  test("totp verification does not trigger sms when both methods are enabled") {
+    val f = new Fixture(enabled = true, Set(MfaMethod.Totp, MfaMethod.Sms))
+    val vm = f.loginAttempt().viewModel
+    vm.methods.map(_.method) should contain theSameElementsAs Seq(MfaMethod.Totp, MfaMethod.Sms)
+    val now = System.currentTimeMillis()
+    f.totpService.clock = () => now
+    val result = f.verify(vm, MfaMethod.Totp, f.totpService.codeAt(f.secret, now))
+    f.securityManager.logins should be(1)
+    f.sender.messages should be(empty)
+    result.error should be(None)
+  }
+
   test("sms second factor sends a code and creates one session") {
     val f = new Fixture(enabled = true, Set(MfaMethod.Sms))
     val vm = f.loginAttempt().viewModel

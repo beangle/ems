@@ -634,8 +634,7 @@
             [/#if]
 
             [#if m.hasMobile && mfa.smsChannelAvailable]
-            <button type="submit" class="btn btn-secondary btn-block"
-                    formaction="${b.base}/cas/login/mfa/sms" formmethod="post" formnovalidate>
+            <button type="button" class="btn btn-secondary btn-block" onclick="sendSms(this.form)">
               [#if m.smsSent]重新发送短信验证码[#else]发送短信验证码[/#if]
             </button>
             [/#if]
@@ -663,6 +662,11 @@
 
 <script>
   (function () {
+    window.sendSms = function (form) {
+      form.action = "${b.base}/cas/login/mfa/sms";
+      form.submit();
+    };
+
     function selectMethod(method) {
       document.querySelectorAll("[data-method-panel]").forEach(function (panel) {
         var active = panel.getAttribute("data-method-panel") === method;
@@ -679,7 +683,7 @@
     var checked = document.querySelector('input[name="method"]:checked');
     if (checked) selectMethod(checked.value);
 
-    var resourcesUrl = "${b.base}/api/platform/login/resources?format=json";
+    var settingsUrl = "${b.base}/api/platform/login/settings?format=json";
 
     function text(id, value) {
       var element = document.getElementById(id);
@@ -689,12 +693,12 @@
       element.hidden = !content;
     }
 
-    fetch(resourcesUrl, {
+    fetch(settingsUrl, {
       credentials: "same-origin",
       headers: {"Accept": "application/json"}
     })
       .then(function (response) {
-        if (!response.ok) throw new Error("login resources unavailable");
+        if (!response.ok) throw new Error("login settings unavailable");
         return response.json();
       })
       .then(function (data) {

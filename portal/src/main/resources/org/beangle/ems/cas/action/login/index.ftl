@@ -831,7 +831,7 @@ ${b.script("virtual-keyboard","dist/js/jquery.keyboard.min.js")}
   }
 
   (function () {
-    var resourcesUrl = "${b.base}/api/platform/login/resources?format=json";
+    var settingsUrl = "${b.base}/api/platform/login/settings?format=json";
 
     function text(id, value) {
       var element = document.getElementById(id);
@@ -867,12 +867,12 @@ ${b.script("virtual-keyboard","dist/js/jquery.keyboard.min.js")}
       element.src = source;
     }
 
-    fetch(resourcesUrl, {
+    fetch(settingsUrl, {
       credentials: "same-origin",
       headers: {"Accept": "application/json"}
     })
       .then(function (response) {
-        if (!response.ok) throw new Error("login resources unavailable");
+        if (!response.ok) throw new Error("login settings unavailable");
         return response.json();
       })
       .then(function (data) {

@@ -27,7 +27,7 @@ class WSModule extends BindModule {
 
     bind(classOf[config.DatasourceWS], classOf[config.OrgWS], classOf[config.FileWS])
     bind(classOf[config.DomainWS], classOf[config.ThemeWS])
-    bind(classOf[config.LoginResourceWS])
+    bind(classOf[config.LoginSettingWS])
     bind(classOf[config.TextBundleWS], classOf[config.RedisWS])
     bind(classOf[config.RuleWS])
 

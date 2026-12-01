@@ -191,8 +191,9 @@
 | `/api/platform/logs/push` | PushWS.index() | 日志推送 |
 | `/api/platform/oauths/login` | LoginWS.index() | OAuth 登录 |
 
-### 8.6 公开登录资源
+### 8.6 公开登录设置
 
 | URL | 方法 | 功能 |
 |---|---|---|
-| `/api/platform/login/resources?format=json` | LoginResourceWS.index() | 登录页系统/组织名称与 logo，匿名访问，缓存 15 秒 |
+| `/api/platform/login/settings?format=json` | LoginSettingWS.index() | 登录页品牌与验证码、短信、扫码、MFA 等能力，匿名访问，缓存 15 秒 |
+| `/api/platform/login/settings/captcha?format=json` | LoginSettingWS.captcha() | 按需生成验证码图片与校验地址，绑定当前会话，不缓存 |

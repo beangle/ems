@@ -19,7 +19,7 @@ package org.beangle.ems.cas.action
 
 import org.beangle.commons.cdi.BindModule
 import org.beangle.ems.app.Ems
-import org.beangle.ems.cas.helper.LoginBrandingService
+import org.beangle.ems.cas.helper.{LoginBrandingService, LoginSettingService}
 import org.beangle.ids.service.LoginRetryServiceImpl
 import org.beangle.ids.cas.web.helper.CaptchaHelper
 import org.beangle.ems.cas.ws.{ServiceValidateAction, SessionAction}
@@ -30,6 +30,7 @@ class DefaultModule extends BindModule {
     bind(classOf[IndexAction])
     bind(classOf[SafetyAction])
     bind(classOf[LoginBrandingService])
+    bind(classOf[LoginSettingService])
     //standard cas action
     bind(classOf[LoginAction]).nowire("csrfDefender")
     bind(classOf[SmsLoginAction]).onExist(classOf[SmsCodeService])
