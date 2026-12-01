@@ -49,7 +49,7 @@
               <p>
                 ${nav.principal.description} - (${nav.principal.name})
                 [#if nav.username != nav.principal.name]<small> 模拟${nav.username} [@b.a href="!removeRunAs" onclick="emsShell.clearNavState();return true;"]退出模拟[/@]</small>[/#if]
-                <small>[#if nav.principal.remoteToken??]统一身份平台登录[#else]本地登录[/#if]</small>
+                <small>[#if nav.principal.remoteToken??]远程登录[#else]本地登录[/#if]</small>
               </p>
             </li>
             <li class="user-footer">
