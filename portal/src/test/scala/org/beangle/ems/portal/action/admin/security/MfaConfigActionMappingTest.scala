@@ -26,20 +26,18 @@ class MfaConfigActionMappingTest extends AnyFunSuite, Matchers {
   private def mappings = {
     val builder = new DefaultActionMappingBuilder
     builder.viewScan = false
-    val profile = new Profile("org.beangle.ems.*")
+    val profile = new Profile("org.beangle.ems.portal.action")
     profile.matches(classOf[MfaConfigAction].getName)
     builder.build(new MfaConfigAction, classOf[MfaConfigAction], profile).mappings
   }
 
-  test("binding keeps its dedicated route") {
-    val binding = mappings("binding")
-    binding.url should endWith("/mfa-config/binding")
-    binding.httpMethods should contain("GET")
+  test("status keeps its dedicated GET route") {
+    val status = mappings("status")
+    status.url should endWith("/mfa-config/status")
+    status.httpMethods should contain("GET")
   }
 
-  test("reset uses a dedicated POST route") {
-    val reset = mappings("reset")
-    reset.url should endWith("/mfa-config/reset")
-    reset.httpMethods should be(Set("POST"))
+  test("user reset is no longer exposed by the policy action") {
+    mappings.contains("reset") should be(false)
   }
 }

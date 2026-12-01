@@ -17,44 +17,21 @@
 
 package org.beangle.ems.portal.action.admin.security
 
-import org.beangle.ems.app.log.WebBusinessLogger
-import org.beangle.ems.core.security.service.MfaCredentialService
-import org.beangle.security.Securities
+import org.beangle.ids.mfa.MfaPolicyProvider
 import org.beangle.webmvc.annotation.mapping
 import org.beangle.webmvc.support.ActionSupport
 import org.beangle.webmvc.view.View
 import scala.compiletime.uninitialized
 
-import java.time.Instant
-
-/** 管理员解除用户二次验证绑定；策略本身只由部署配置文件决定。 */
+/** 展示部署配置中当前生效的二次验证策略。 */
 class MfaConfigAction extends ActionSupport {
 
-  var mfaCredentialService: MfaCredentialService = uninitialized
-  var businessLogger: WebBusinessLogger = uninitialized
+  var mfaPolicyProvider: MfaPolicyProvider = uninitialized
 
-  @mapping("binding")
-  def binding(): View = {
+  @mapping("status")
+  def status(): View = {
+    put("mfaEnabled", mfaPolicyProvider.enabled)
+    put("mfaMethods", mfaPolicyProvider.methods.toSeq.sortBy(_.text).map(_.label))
     forward()
-  }
-
-  @mapping(value = "reset", methods = "post")
-  def reset(): View = {
-    val username = get("username", "").trim
-    if (username.isEmpty) {
-      addError("请输入要解除绑定的用户代码")
-      forward("binding")
-    } else {
-      val removed = mfaCredentialService.reset(username)
-      auditReset(username, removed)
-      if (removed) redirect("binding", s"已解除${username}的动态验证码绑定")
-      else redirect("binding", s"${username}没有动态验证码绑定")
-    }
-  }
-
-  /** 审计：操作者由业务日志记录，这里补充目标用户名与时间，绝不记录密钥。 */
-  private def auditReset(username: String, removed: Boolean): Unit = {
-    businessLogger.info("解除用户的二次验证绑定", username,
-      Map("target" -> username, "operator" -> Securities.user, "removed" -> removed, "at" -> Instant.now.toString))
   }
 }

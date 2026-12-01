@@ -30,12 +30,13 @@
 | `/portal/admin/user/remove` | UserAction.remove() | 删除用户 |
 | `/portal/admin/user/activate` | UserAction.activate() | 启用/禁用用户 |
 | `/portal/admin/user/dashboard` | UserAction.dashboard() | 用户仪表盘 |
+| `/portal/admin/user/user/reset-mfa` | UserAction.resetMfa() | 解除用户二次验证绑定 |
 | `/portal/admin/user/avatar` | AvatarAction.index() | 头像管理 |
 | `/portal/admin/user/avatar/info` | AvatarAction.info() | 头像详情 |
 | `/portal/admin/user/depart` | DepartAction.index() | 部门管理 |
 | `/portal/admin/user/dimension` | DimensionAction.index() | 维度管理 |
 | `/portal/admin/user/group` | GroupAction.index() | 用户组管理 |
-| `/portal/admin/user/password-config` | PasswordConfigAction.index() | 密码策略（含二次验证标签） |
+| `/portal/admin/user/password-config` | PasswordConfigAction.index() | 密码策略（含二次验证状态标签） |
 | `/portal/admin/user/profile` | ProfileAction.index() | 用户档案管理 |
 | `/portal/admin/user/root` | RootAction.index() | 根用户管理 |
 | `/portal/admin/user/role/search` | RoleAction.search() | 角色搜索 |
@@ -60,8 +61,7 @@
 | `/portal/admin/security/permission/edit` | PermissionAction.edit() | 权限编辑 |
 | `/portal/admin/security/permission/save` | PermissionAction.save() | 保存权限 |
 | `/portal/admin/security/data-permission` | DataPermissionAction.index() | 数据权限管理 |
-| `/portal/admin/security/mfa-config/binding` | MfaConfigAction.binding() | 解除二次验证绑定页面（嵌入密码策略页标签） |
-| `/portal/admin/security/mfa-config/reset` | MfaConfigAction.reset() | 解除用户动态验证码绑定 |
+| `/portal/admin/security/mfa-config/status` | MfaConfigAction.status() | 二次验证状态（嵌入密码策略页标签） |
 
 ## 四、管理后台 — 配置管理 (`/portal/admin/config`)
 

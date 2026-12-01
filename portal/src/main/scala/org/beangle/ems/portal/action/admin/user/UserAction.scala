@@ -24,6 +24,7 @@ import org.beangle.ems.app.log.WebBusinessLogger
 import org.beangle.ems.app.{Ems, EmsApp}
 import org.beangle.ems.core.config.model.Env
 import org.beangle.ems.core.config.service.DomainService
+import org.beangle.ems.core.security.service.MfaCredentialService
 import org.beangle.ems.core.user.model.*
 import org.beangle.ems.core.user.service.{DimensionService, UserService}
 import org.beangle.ems.portal.helper.{UserDashboardHelper, UserPropertyExtractor}
@@ -54,6 +55,8 @@ class UserAction extends RestfulAction[User], ExportSupport[User] {
   var domainService: DomainService = uninitialized
 
   var dimensionService: DimensionService = uninitialized
+
+  var mfaCredentialService: MfaCredentialService = uninitialized
 
   var businessLogger: WebBusinessLogger = uninitialized
 
@@ -288,6 +291,7 @@ class UserAction extends RestfulAction[User], ExportSupport[User] {
     }
     put("userGroups", user.groups.map(_.group).sortBy(_.indexno))
     put("groups", entityDao.findBy(classOf[Group], "org", domain.org).sortBy(_.indexno))
+    put("mfaBindings", if (user.persisted) mfaCredentialService.bindings(user.code) else Seq.empty)
 
     put("user", user)
     put("memberMap", memberMap)
@@ -307,6 +311,18 @@ class UserAction extends RestfulAction[User], ExportSupport[User] {
       memberEnvIds.put(role.id.toString, m.envIdSet.map(_.toString).toSeq)
     }
     put("memberEnvIds", memberEnvIds)
+  }
+
+  @mapping(value = "reset-mfa", methods = "post")
+  def resetMfa(): View = {
+    val user = entityDao.get(classOf[User], getLongId("user"))
+    val removed = mfaCredentialService.reset(user.code)
+    businessLogger.info("解除用户的二次验证绑定", user.id,
+      Map("target" -> user.code, "operator" -> Securities.user, "removed" -> removed, "at" -> Instant.now.toString))
+    val message =
+      if (removed) s"已解除${user.name}的二次验证绑定"
+      else s"${user.name}没有二次验证绑定"
+    redirect("edit", Map("id" -> user.id), message)
   }
 
   /** 用户在当前域下 EnvProfile 中的场景；无配置则视为不限制（与账号 profile 回退一致）。 */

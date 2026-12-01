@@ -39,6 +39,6 @@
       [@b.form name="pwdConfigForm" action="!edit?id="+config.id/]
     [/#if]
   [/@]
-  [@b.tab label="二次验证绑定" href="/portal/admin/security/mfa-config/binding"/]
+  [@b.tab label="二次验证状态" href="/portal/admin/security/mfa-config/status"/]
 [/@]
 [@b.foot/]

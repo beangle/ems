@@ -300,7 +300,7 @@ GET /api/platform/login/settings/captcha?format=json
 - 参数：HMAC-SHA1、6 位、30 秒步长、允许 ±1 步；密钥 20 字节随机；签发者使用业务系统标题。
 - 密钥以 AES-GCM 加密入库（`v1:base64(iv):base64(ciphertext+tag)`），密钥由 `casSetting.key`（`conf.properties` 的 `key`）经 SHA-256 派生；禁止明文与日志输出。
 - 同一用户同一时间步只允许成功一次，重放状态与挑战一起放缓存。
-- 轮换 `login.key` 会使已绑定的 TOTP 全部失效，需要管理员在解除绑定页按用户名重置，用户下次登录重新扫码。
+- 轮换 `login.key` 会使已绑定的 TOTP 全部失效，需要管理员在用户修改页解除该用户的二次验证绑定，用户下次登录重新扫码。
 
 ### 11.4 短信边界
 
@@ -311,9 +311,10 @@ GET /api/platform/login/settings/captcha?format=json
 ### 11.5 配置与恢复
 
 - 启用/停用、允许方式和签发者只在部署配置文件的 `config/login/mfa` 节点中声明，管理后台不提供策略保存。
-- `/portal/admin/user/password-config` 的“二次验证绑定”标签进入 `/portal/admin/security/mfa-config/binding`，该页只负责按用户名解除 TOTP 绑定，每个页面只有一个表单。
+- `/portal/admin/user/password-config` 的“二次验证状态”标签进入 `/portal/admin/security/mfa-config/status`，只展示当前是否启用以及启用方式；策略不在后台修改。
 - 短信方式在配置中允许后，仍要求应用已配置 `SmsSender` 且用户有有效手机号；任一条件不满足时登录页不展示短信选项。
-- 丢失验证器时：若策略允许短信且用户有手机号，可改用短信登录；否则管理员在“解除二次验证绑定”页按用户名解除 TOTP 绑定，并记录审计日志（操作者、目标用户名、时间），审计不含密钥。
+- 用户修改页仅在用户已有绑定记录时显示“二次验证”标签，展示验证方式和绑定时间，并允许管理员解除该用户的全部二次验证绑定；操作记录审计日志（操作者、目标用户、时间），审计不含密钥。
+- 丢失验证器时：若策略允许短信且用户有手机号，可改用短信登录；否则管理员进入用户修改页解除绑定，用户下次登录重新扫码。
 - 单 root 场景也可按部署文档直接清理数据库绑定后重新扫码。
 
 ### 11.6 错误与失败计数

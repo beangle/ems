@@ -140,5 +140,38 @@
   [@b.div href="/portal/admin/user/profile?forEdit=1&profile.user.id=${user.id}" /]
   [/@]
   [/#if]
+  [#if mfaBindings?size>0]
+  [@b.tab label="二次验证"]
+  <div style="padding:1rem 0.5rem;">
+    <table class="table table-sm table-detail">
+      <tr>
+        <td class="title" style="width:120px;">绑定状态:</td>
+        <td>已绑定</td>
+      </tr>
+      [#list mfaBindings as binding]
+      <tr>
+        <td class="title" style="width:120px;">验证方式:</td>
+        <td>${binding.label} (${binding.method})</td>
+      </tr>
+      <tr>
+        <td class="title" style="width:120px;">绑定时间:</td>
+        <td>${binding.confirmedAt?string('yyyy-MM-dd HH:mm')}</td>
+      </tr>
+      [/#list]
+    </table>
+    <script>
+      function confirmResetMfa() {
+        return confirm("解除后，该用户下次登录时需要重新绑定二次验证。确定解除？");
+      }
+    </script>
+    [@b.form action="!resetMfa" theme="list"]
+      <input type="hidden" name="user.id" value="${user.id}"/>
+      [@b.formfoot]
+        [@b.submit value="解除绑定" onsubmit="confirmResetMfa"/]
+      [/@]
+    [/@]
+  </div>
+  [/@]
+  [/#if]
 [/@]
 [@b.foot/]

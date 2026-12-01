@@ -27,6 +27,9 @@ import scala.compiletime.uninitialized
 
 import java.time.Instant
 
+/** 管理页面展示用的二次验证绑定信息，不包含密钥。 */
+final case class MfaBindingInfo(method: String, label: String, confirmedAt: Instant)
+
 /** TOTP 凭证的绑定、读取与管理员重置。 */
 class MfaCredentialService extends MfaCredentialStore {
 
@@ -34,10 +37,22 @@ class MfaCredentialService extends MfaCredentialStore {
   var userService: UserService = uninitialized
   var cipher: MfaSecretCipher = uninitialized
 
-  def find(username: String): Option[UserMfaCredential] = {
-    userService.get(username).flatMap { user =>
-      entityDao.findBy(classOf[UserMfaCredential], "user" -> user, "method" -> MfaMethod.Totp.text).headOption
+  private def credentialsOf(username: String): Seq[UserMfaCredential] = {
+    userService.get(username).toSeq.flatMap { user =>
+      entityDao.findBy(classOf[UserMfaCredential], "user" -> user)
     }
+  }
+
+  def find(username: String): Option[UserMfaCredential] = {
+    credentialsOf(username).find(_.method == MfaMethod.Totp.text)
+  }
+
+  /** 用户全部已确认的二次验证绑定；按方式排序，供用户管理页面展示。 */
+  def bindings(username: String): Seq[MfaBindingInfo] = {
+    credentialsOf(username).map { credential =>
+      val label = MfaMethod.of(credential.method).map(_.label).getOrElse(credential.method)
+      MfaBindingInfo(credential.method, label, credential.confirmedAt)
+    }.sortBy(_.method)
   }
 
   override def hasTotp(username: String): Boolean = find(username).nonEmpty
@@ -71,13 +86,13 @@ class MfaCredentialService extends MfaCredentialStore {
     }
   }
 
-  /** 管理员重置：只删除目标用户的 TOTP 凭证，返回是否删除。 */
+  /** 管理员重置：删除目标用户的全部二次验证凭证，返回是否删除。 */
   def reset(username: String): Boolean = {
-    find(username) match {
-      case None => false
-      case Some(credential) =>
-        entityDao.remove(credential)
-        true
+    val credentials = credentialsOf(username)
+    if (credentials.isEmpty) false
+    else {
+      entityDao.remove(credentials)
+      true
     }
   }
 }
