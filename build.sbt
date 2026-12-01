@@ -44,7 +44,7 @@ lazy val portal = (project in file("portal"))
   .settings(
     name := "beangle-ems-portal",
     common,
-    libraryDependencies ++= Seq(beangle_ids, beangle_notify, apache_commons_compress),
+    libraryDependencies ++= Seq(beangle_ids, beangle_notify, apache_commons_compress, zxing),
     libraryDependencies ++= Seq(beangle_transfer, beangle_bui_bootstrap),
     libraryDependencies ++= Seq(sshd_core, slf4j_jcl),
     snapshotRepoUrl := "https://bas.openurp.net/maven",
