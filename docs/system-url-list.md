@@ -35,7 +35,7 @@
 | `/portal/admin/user/depart` | DepartAction.index() | 部门管理 |
 | `/portal/admin/user/dimension` | DimensionAction.index() | 维度管理 |
 | `/portal/admin/user/group` | GroupAction.index() | 用户组管理 |
-| `/portal/admin/user/password-config` | PasswordConfigAction.index() | 密码策略 |
+| `/portal/admin/user/password-config` | PasswordConfigAction.index() | 密码策略（含二次验证标签） |
 | `/portal/admin/user/profile` | ProfileAction.index() | 用户档案管理 |
 | `/portal/admin/user/root` | RootAction.index() | 根用户管理 |
 | `/portal/admin/user/role/search` | RoleAction.search() | 角色搜索 |
@@ -60,6 +60,8 @@
 | `/portal/admin/security/permission/edit` | PermissionAction.edit() | 权限编辑 |
 | `/portal/admin/security/permission/save` | PermissionAction.save() | 保存权限 |
 | `/portal/admin/security/data-permission` | DataPermissionAction.index() | 数据权限管理 |
+| `/portal/admin/security/mfa-config/binding` | MfaConfigAction.binding() | 解除二次验证绑定页面（嵌入密码策略页标签） |
+| `/portal/admin/security/mfa-config/reset` | MfaConfigAction.reset() | 解除用户动态验证码绑定 |
 
 ## 四、管理后台 — 配置管理 (`/portal/admin/config`)
 
@@ -188,3 +190,9 @@
 | `/api/platform/logs/list` | ListWS.index() | 日志列表 |
 | `/api/platform/logs/push` | PushWS.index() | 日志推送 |
 | `/api/platform/oauths/login` | LoginWS.index() | OAuth 登录 |
+
+### 8.6 公开登录资源
+
+| URL | 方法 | 功能 |
+|---|---|---|
+| `/api/platform/login/resources?format=json` | LoginResourceWS.index() | 登录页系统/组织名称与 logo，匿名访问，缓存 15 秒 |

@@ -6,19 +6,19 @@
 
 ## 1. 整体架构
 
-EMS 的认证能力由 **beangle-ids** 库提供（CAS 服务端协议实现），EMS 侧完成账号存储、策略配置与页面呈现：
+EMS 的认证能力由 **beangle-ids** 提供 CAS 协议与领域服务，EMS 侧完成 Web 端点、账号存储、策略配置与页面呈现：
 
-- **beangle-ids**：无状态接入层，提供登录/退出/授权/扫码/票据等 Action 与 Web 服务端点；自身不实现页面（模板由部署方提供）。
-- **EMS portal**：绑定 ids 的 Action，提供登录页、短信登录页、OAuth 授权页等 **FreeMarker 模板**；作为部署宿主承载 `/cas` 路径。
+- **beangle-ids**：CAS 协议与领域层，提供票据、OAuth 授权码、扫码记录、MFA 挑战等核心服务；不包含 Web Action 和页面模板。
+- **EMS portal**：承载 `/cas` 下的登录、退出、授权、扫码、票据校验等 Web Action 与 **FreeMarker 模板**，并绑定 ids 核心服务、账号存储和策略配置。
 - **数据层**：Redis 承载 TGT / OAuth 授权码 / 扫码记录等会话态数据；DB 承载用户、第三方应用、OAuthToken 等持久数据。
 
 ```
 浏览器 / 移动端 / 第三方应用
         │
         ▼
-  ┌─────────────┐   绑定 Action + FTL 页面    ┌──────────────┐
+  ┌─────────────┐      调用 CAS 核心服务       ┌──────────────┐
   │  EMS portal  │ ────────────────────────▶  │  beangle-ids │
-  │  (/cas 路径)  │     账号/策略/页面         │  (CAS 协议)   │
+  │  (/cas 路径)  │    Action/模板/账号/策略    │  票据/OAuth  │
   └─────────────┘                            └──────────────┘
         │
         ▼
@@ -38,9 +38,9 @@ EMS 侧通过 cdi `BindModule` 装配 CAS 能力，四个核心模块：
 | `core/cas/SeurityModule.scala` | 会话与认证：`DBSessionRegistry`、会话 ID 策略、`DefaultAccountRealm`、`RealmAuthenticator`、`DefaultSecurityContextBuilder`、定时清理器 |
 | `core/cas/CredentialModule.scala` | 凭据校验：`DefaultDBCredentialStore` / `DBLdapCredentialChecker` |
 
-页面 Action 绑定在 `cas/action/DefaultModule.scala`（IndexAction、EditAction、OAuthAction、QrcodeAction 等），ids 自带 Action（LoginAction、SmsLoginAction、QrcodeAction、AuthAction 等）直接 `bind` 即可自动注册路由。
+CAS Action 位于 `cas/action`，由 `cas/action/DefaultModule.scala` 绑定（LoginAction、SmsLoginAction、LogoutAction、AuthAction、OAuthAction、QrcodeAction、EditAction 等）；票据校验与会话查询 WS 位于 `cas/ws`。
 
-**路由 profile**：`beangle.xml` 中 `org.beangle.ids.cas.web.action` 与 `org.beangle.ems.cas.action` 两个 profile 均映射 `/cas`（`style="seo"`），挂 `web.Interceptor.cas`（SecurityInterceptor）与 `web.Interceptor.hibernate`。`org.beangle.ids.cas.web.ws`（`ServiceValidateAction`）**刻意不挂** SecurityInterceptor：业务应用服务端需匿名调用 `/cas/serviceValidate` 校验 ticket，挂拦截器会使匿名请求被跳转登录/返回 401；其安全性由票据本身保证（一次性、绑定 service）。
+**路由 profile**：`beangle.xml` 中 `org.beangle.ems.cas.action` 映射 `/cas`（`style="seo"`），挂 `web.Interceptor.cas`（SecurityInterceptor）与 `web.Interceptor.hibernate`。`org.beangle.ems.cas.ws`（`ServiceValidateAction`、`SessionAction`）**刻意不挂** SecurityInterceptor：业务应用服务端需匿名调用 `/cas/serviceValidate` 校验 ticket，挂拦截器会使匿名请求被跳转登录/返回 401；其安全性由票据本身保证（一次性、绑定 service）。
 
 ---
 
@@ -113,7 +113,7 @@ EMS 侧通过 cdi `BindModule` 装配 CAS 能力，四个核心模块：
 
 ### 6.2 ems 集成步骤（已完成）
 
-前置依赖：`beangle-ids` 升级到包含 Qrcode 相关类的版本（当前 `0.4.20-SNAPSHOT`，`project/Build.scala` 中 `beangle_ids` 依赖已指向该版本）。
+前置依赖：`beangle-ids` 升级到包含 Qrcode 相关类的版本（当前 `4.5.6-SNAPSHOT`，`project/Build.scala` 中 `beangle_ids` 依赖已指向该版本）。
 
 1. **绑定二维码服务** — `core/cas/TicketModule.scala`：
    ```scala
@@ -125,7 +125,7 @@ EMS 侧通过 cdi `BindModule` 装配 CAS 能力，四个核心模块：
    ```
 3. **实现并绑定应用信息提供者** — `EmsCasAppInfoProvider`（`portal/.../core/cas/service/EmsCasAppInfoProvider.scala`），实现 `CasAppInfoProvider`，按本域 `App.name` 精确匹配设备创建二维码时传入的 `name`，返回 `App.title`（缺省 `App.name`）、`App.logoUrl`、`App.base` 作为确认页展示信息；在 `core/cas/TicketModule.scala` 一并绑定。
 4. **放行匿名端点** — `core/cas/DefaultModule.scala` 的 `ProtectedAuthorizer` 白名单加入 `/cas/qrcode`（放行整个扫码 action，与 `localLogin`、`smsLogin`、`authLogin` 合并）。注意：`ProtectedAuthorizer` 按 **action 名**精确匹配（`MvcRequestConvertor` 生成 `resource=action.name`），不能精确到方法级路径；`scan`/`confirm`/`cancel` 在 action 内部自行校验会话并跳转登录、写操作另有 CSRF 校验，整体放行安全。
-5. **提供扫码页面模板** — `portal/src/main/resources/org/beangle/ids/cas/web/action/qrcode/` 下 `scan.ftl`（确认页，含向 `/cas/qrcode/confirm` 的确认 POST 表单与向 `/cas/qrcode/cancel` 的拒绝 POST 表单，CSRF 校验走 `CSRF_TOKEN` cookie）、`confirmed.ftl`、`cancelled.ftl`（拒绝成功提示页）、`error.ftl`。
+5. **提供扫码页面模板** — `portal/src/main/resources/org/beangle/ems/cas/action/qrcode/` 下 `scan.ftl`（确认页，含向 `/cas/qrcode/confirm` 的确认 POST 表单与向 `/cas/qrcode/cancel` 的拒绝 POST 表单，CSRF 校验走 `CSRF_TOKEN` cookie）、`confirmed.ftl`、`cancelled.ftl`（拒绝成功提示页）、`error.ftl`。
 6. **配置** — `CasSetting` 已含 `qrcodeExpireSeconds`（默认 180）与 `enableQrcodeLogin`（默认 true），一般无需额外配置。
 
 **验证清单**：create 返回四字段 → 手机打开 scanUrl 状态变 `scanned` → 确认后轮询到 `confirmed`+`authToken` → 设备 login 302 回 service?ticket → serviceValidate 通过 → 二次消费 authToken 失败。
@@ -136,7 +136,7 @@ EMS 侧通过 cdi `BindModule` 装配 CAS 能力，四个核心模块：
 
 ### 7.1 模板清单
 
-| 模板（`org/beangle/ids/cas/web/action/` 下） | 端点 |
+| 模板（`org/beangle/ems/cas/action/` 下） | 端点 |
 |------|------|
 | `login/index.ftl`、`login/success.ftl` | `/cas/login` |
 | `smsLogin/index.ftl`、`smsLogin/success.ftl` | `/cas/sms-login` |
@@ -162,7 +162,17 @@ EMS 侧通过 cdi `BindModule` 装配 CAS 能力，四个核心模块：
 <property name="template_path" value="file:///opt/ems/custom-templates,class://"/>
 ```
 
-自定义模板放置到 `file:///opt/ems/custom-templates/org/beangle/ids/cas/web/action/login/index.ftl` 即覆盖内置登录页。
+自定义模板放置到 `file:///opt/ems/custom-templates/org/beangle/ems/cas/action/login/index.ftl` 即覆盖内置登录页。
+
+### 7.4 登录页品牌资源
+
+登录、短信登录和二次验证页面不再由 Action 把品牌对象塞进模板，而是由浏览器请求公开 JSON：
+
+```text
+GET /api/platform/login/resources?format=json
+```
+
+返回 `systemName`、`systemCode`、`systemLogoUrl`，以及 `org.name`、`org.shortName`、`org.logoUrl`、`org.wwwUrl`。数据与 `domain.json` 同源，来自 `DomainService`；接口匿名可访问并按 15 秒缓存。登录页和组织角标使用组织 logo，组织 logo 不可用时回退系统 logo，不再生成组织文字标记。
 
 ---
 
@@ -178,11 +188,24 @@ EMS 侧通过 cdi `BindModule` 装配 CAS 能力，四个核心模块：
 | `login.checkPasswordStrength` | 校验密码强度 | true |
 | `login.passwordReadOnly` | 密码只读（走远程认证） | false |
 | `login.enableSmsLogin` | 启用短信登录 | false |
+| `login.mfa.enabled` | 启用登录二次验证 | 有 `<mfa>` 时为 true，否则 false |
+| `login.mfa.methods` | 允许的第二因素，逗号分隔 | totp |
 | `login.remoteLoginUrl` / `login.remoteLogoutUrl` | 远程统一认证地址 | 无 |
 | `qrcodeExpireSeconds` | 扫码票据有效期 | 180 |
 | `oauth.secret` | OAuth JWT 签名密钥（`OAuthServiceImpl` 直接取 `Ems.key`，即 `conf.properties` 的 `key`） | 无独立配置 |
 
-配置来源：`core/cas/DefaultModule.scala` 从 `app.xml` 的 `config/login` 节点读取（`Config.Provider`），缺省用 `Ems.base`。
+配置来源：`core/cas/DefaultModule.scala` 从部署配置文件的 `config/login` 节点读取（`Config.Provider`），缺省用 `Ems.base`。二次验证与 `enableSmsLogin` 一样是部署级配置，不在管理后台持久化：
+
+```xml
+<config>
+  <login enableSmsLogin="false">
+    <mfa methods="totp,sms"/>
+  </login>
+</config>
+```
+
+存在 `<mfa>` 元素即启用二次验证，省略 `enabled` 时默认为 `true`；需要关闭时显式写 `enabled="false"`。没有 `<mfa>` 元素则完全不启用。`methods` 当前只接受 `totp`、`sms`；启用时若没有有效方式，或配置了未知方式，启动阶段会直接报配置错误。
+验证器 App 中显示的签发者固定取业务系统标题，不单独配置。
 
 ---
 
@@ -202,10 +225,10 @@ EMS 侧通过 cdi `BindModule` 装配 CAS 能力，四个核心模块：
 
 | 类别 | 路径 |
 |------|------|
-| CAS 协议 Action | `ids/.../cas/web/action/LoginAction.scala`、`SmsLoginAction.scala`、`LogoutAction.scala`、`AuthAction.scala` |
-| OAuth Action | `ids/.../cas/web/action/OAuthAction.scala` |
-| 扫码 Action | `ids/.../cas/web/action/QrcodeAction.scala` |
-| 协议 WS | `ids/.../cas/web/ws/ServiceValidateAction.scala`、`SessionAction.scala` |
+| CAS 协议 Action | `portal/.../cas/action/LoginAction.scala`、`SmsLoginAction.scala`、`LogoutAction.scala`、`AuthAction.scala` |
+| OAuth Action | `portal/.../cas/action/OAuthAction.scala` |
+| 扫码 Action | `portal/.../cas/action/QrcodeAction.scala` |
+| 协议 WS | `portal/.../cas/ws/ServiceValidateAction.scala`、`SessionAction.scala` |
 | OAuth 通用服务 | `ids/.../cas/service/AbstractOAuthService.scala`、`OAuthService.scala`、`OAuthCode.scala` |
 | 扫码服务 | `ids/.../cas/service/QrcodeService.scala`、`service/impl/DefaultQrcodeService.scala`、`ticket/QrcodeRecord.scala` |
 | 应用信息提供者 | `ids/.../cas/service/CasAppInfoProvider.scala`；EMS 实现 `portal/.../core/cas/service/EmsCasAppInfoProvider.scala` |
@@ -215,4 +238,57 @@ EMS 侧通过 cdi `BindModule` 装配 CAS 能力，四个核心模块：
 | EMS 实现 | `portal/.../core/security/service/impl/OAuthServiceImpl.scala`、`OAuthTokenCleaner.scala` |
 | 账号/凭据 | `portal/.../core/cas/service/DaoAccountStore.scala`、`DefaultDBCredentialStore.scala`、`DBLdapCredentialChecker.scala` |
 | 会话策略 | `portal/.../core/cas/service/DefaultEmsSessionIdPolicy.scala`、`ids/.../cas/web/helper/DefaultCasSessionIdPolicy.scala` |
-| 页面模板 | `portal/src/main/resources/org/beangle/ids/cas/web/action/**` |
+| 页面模板 | `portal/src/main/resources/org/beangle/ems/cas/action/**`、`portal/src/main/resources/org/beangle/ems/cas/ws/**` |
+| 二次验证登录 Action | `portal/.../cas/action/LoginAction.scala`；模板 `portal/resources/org/beangle/ems/cas/action/login/{index,mfa}.ftl` |
+| 二次验证基础原语 | `security/.../mfa/{TotpService,TotpSecretGenerator,MfaSecretCipher}.scala`；Base32 在 `commons/.../codec/binary/Base32.scala` |
+| 二次验证登录编排 | `ids/.../mfa/{MfaAuthenticationService,MfaChallengeService,MfaSmsChallengeService,MfaTotpService,MfaChallenge,MfaMethod}.scala` |
+| EMS 二次验证适配 | `portal/.../core/security/service/{MfaPolicyService,MfaCredentialService,MfaQrCodeRenderer}.scala` |
+| 二次验证管理员恢复 | `portal/.../portal/action/admin/security/MfaConfigAction.scala`；解除绑定模板 `.../mfaConfig/binding.ftl` |
+
+---
+
+## 11. 登录二次验证（TOTP / 短信）
+
+按部署配置的系统级第二因素，按基础原语、登录编排、应用适配三层沉淀：`security` 提供 TOTP 与密钥加密；`ids` 中 `org.beangle.ids.mfa` 与 `org.beangle.ids.cas` 平级，提供挑战和登录交互；`ems` 读取部署配置、存储用户凭证并渲染页面。没有 `<mfa>` 节点或 `enabled="false"` 时完全关闭，登录行为与原来一致。
+
+### 11.1 登录流程
+
+- 本地页面用户名/密码登录由 ids 的 `LoginAction` 承接；EMS 绑定 `MfaAuthenticationService`、`MfaPolicyProvider` 等实现并提供 `mfa.ftl`，密码通过后**不立即建会话**，而是重定向到 GET `/cas/login/mfa?challenge=...`，刷新页面不会丢失 challenge。
+- 第二次请求携带 `challenge` + `method` + `code`，只有 TOTP 或短信校验成功后才调用 `securityManager.login`，因此密码正确但未完成第二因素不会产生任何会话。
+- 二次验证开启时，`isService=1` 等非页面密码登录在密码校验前直接拒绝，不能以 API 方式跳过 TOTP/短信。
+- 扫码登录保持现状：手机端已认证会话确认二维码后授权 PC，PC 端不再追加 TOTP。
+- service 回跳地址只使用 challenge 中保存的服务端值，不接受 MFA 表单再次提交的 `service`。
+
+### 11.2 方式选择与可用性
+
+- 部署配置用逗号分隔的 `methods` 声明允许方式，v1 支持 `totp`、`sms`；对应 `MfaMethod` 枚举，方式解析只在 `MfaMethod` 完成。
+- TOTP 在策略允许时总是可选；未绑定时展示 `otpauth://` 二维码，输入正确 6 位码后才落库绑定。
+- 短信还要求应用配置了 `SmsSender` 且用户在 `usr_users.mobile` 有有效手机号；两者缺一不展示短信方式。
+- 一个可用方式都没有时 fail closed：不建会话，回登录页提示联系管理员。
+
+### 11.3 TOTP 与密钥
+
+- 参数：HMAC-SHA1、6 位、30 秒步长、允许 ±1 步；密钥 20 字节随机；签发者使用业务系统标题。
+- 密钥以 AES-GCM 加密入库（`v1:base64(iv):base64(ciphertext+tag)`），密钥由 `casSetting.key`（`conf.properties` 的 `key`）经 SHA-256 派生；禁止明文与日志输出。
+- 同一用户同一时间步只允许成功一次，重放状态与挑战一起放缓存。
+- 轮换 `login.key` 会使已绑定的 TOTP 全部失效，需要管理员在解除绑定页按用户名重置，用户下次登录重新扫码。
+
+### 11.4 短信边界
+
+- MFA 短信验证码不复用短信登录的 `sms_code` 缓存，只保存在 challenge 中，绑定 `challengeId` + 用户 + 手机号。
+- 6 位安全随机数字，300 秒有效；同一 challenge 60 秒内不可重发、最多发送 3 次、最多校验 3 次，验证成功即单次消费。
+- 只存基于 `casSetting.key` 的 HMAC-SHA256，不落明文、不写日志；页面只展示掩码手机号，前端提交的新手机号被忽略。
+
+### 11.5 配置与恢复
+
+- 启用/停用、允许方式和签发者只在部署配置文件的 `config/login/mfa` 节点中声明，管理后台不提供策略保存。
+- `/portal/admin/user/password-config` 的“二次验证绑定”标签进入 `/portal/admin/security/mfa-config/binding`，该页只负责按用户名解除 TOTP 绑定，每个页面只有一个表单。
+- 短信方式在配置中允许后，仍要求应用已配置 `SmsSender` 且用户有有效手机号；任一条件不满足时登录页不展示短信选项。
+- 丢失验证器时：若策略允许短信且用户有手机号，可改用短信登录；否则管理员在“解除二次验证绑定”页按用户名解除 TOTP 绑定，并记录审计日志（操作者、目标用户名、时间），审计不含密钥。
+- 单 root 场景也可按部署文档直接清理数据库绑定后重新扫码。
+
+### 11.6 错误与失败计数
+
+- TOTP/短信错误复用 `LoginRetryService` 的 15 分钟失败计数，并计入 challenge 自身的失败次数；达到上限后 challenge 作废，回登录页重新输入密码。
+- challenge 只存缓存（默认 Redis，未配置 Redis 时退化为进程内），EMS 默认 TTL 600 秒，可用 `login.mfa.challengeTtlSeconds` 调整；成功、取消、超限即消费。
+- 建会话使用 EMS 内部的受信 token，避免 `PreauthToken` 把 `credentialReadOnly` 固定为 true，保留密码强度/过期跳转语义。
