@@ -24,6 +24,9 @@
       --brand-dark: #3730a3;
       --brand-light: #eef2ff;
       --canvas: #f4f5f7;
+      --brand-panel-start: #354a7a;
+      --brand-panel-mid: #40589a;
+      --brand-panel-end: #566dbb;
     }
 
     * {
@@ -39,6 +42,10 @@
       min-height: 100%;
     }
 
+    html {
+      background: #e9effb;
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
@@ -46,10 +53,9 @@
       place-items: center;
       padding: 34px 20px;
       color: var(--ink);
-      background:
-        radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.18), transparent 32rem),
-        radial-gradient(circle at 92% 86%, rgba(14, 165, 233, 0.14), transparent 30rem),
-        var(--canvas);
+      overflow-x: hidden;
+      background: #e9effb;
+      isolation: isolate;
       font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
         "PingFang SC", "Microsoft YaHei", sans-serif;
       font-size: 15px;
@@ -62,10 +68,20 @@
       content: "";
       position: fixed;
       inset: 0;
+      z-index: 1;
       pointer-events: none;
       background-image: radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px);
       background-size: 24px 24px;
       mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.55), transparent 75%);
+    }
+
+    .login-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
     }
 
     a {
@@ -80,6 +96,7 @@
 
     .auth-card {
       position: relative;
+      z-index: 2;
       width: min(100%, 1080px);
       min-height: 650px;
       display: grid;
@@ -89,8 +106,9 @@
       border-radius: 32px;
       background: rgba(255, 255, 255, 0.92);
       box-shadow:
-        0 40px 100px rgba(15, 23, 42, 0.16),
-        0 1px 0 rgba(255, 255, 255, 0.9) inset;
+        0 48px 120px rgba(24, 38, 84, 0.24),
+        0 16px 42px rgba(52, 75, 145, 0.15),
+        0 1px 0 rgba(255, 255, 255, 0.94) inset;
       backdrop-filter: blur(18px);
       animation: card-in 0.55s ease both;
     }
@@ -114,9 +132,9 @@
       overflow: hidden;
       color: #fff;
       background:
-        radial-gradient(circle at 8% 12%, rgba(99, 102, 241, 0.65), transparent 28rem),
-        radial-gradient(circle at 92% 84%, rgba(14, 165, 233, 0.28), transparent 26rem),
-        linear-gradient(145deg, #111827 0%, #151b33 52%, #1e1b4b 100%);
+        radial-gradient(circle at 8% 12%, rgba(165, 180, 252, 0.34), transparent 28rem),
+        radial-gradient(circle at 92% 84%, rgba(125, 211, 252, 0.2), transparent 26rem),
+        linear-gradient(145deg, var(--brand-panel-start) 0%, var(--brand-panel-mid) 52%, var(--brand-panel-end) 100%);
     }
 
     .brand-panel::before {
@@ -192,7 +210,7 @@
 
     .org-copy span {
       overflow: hidden;
-      color: rgba(255, 255, 255, 0.62);
+      color: rgba(255, 255, 255, 0.74);
       font-size: 11px;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -207,7 +225,7 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      color: rgba(199, 210, 254, 0.92);
+      color: rgba(224, 231, 255, 0.96);
       font-size: 12px;
       font-weight: 650;
       letter-spacing: 0.16em;
@@ -235,7 +253,7 @@
     .brand-main p {
       max-width: 25em;
       margin: 0;
-      color: rgba(226, 232, 240, 0.68);
+      color: rgba(239, 244, 255, 0.82);
       font-size: 14px;
       line-height: 1.7;
     }
@@ -254,10 +272,10 @@
       align-items: center;
       gap: 7px;
       padding: 8px 12px;
-      color: rgba(238, 242, 255, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: rgba(244, 247, 255, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.055);
+      background: rgba(255, 255, 255, 0.09);
       font-size: 12px;
       letter-spacing: 0.02em;
     }
@@ -273,7 +291,7 @@
 
     .brand-foot {
       margin-top: 42px;
-      color: rgba(148, 163, 184, 0.58);
+      color: rgba(226, 232, 255, 0.66);
       font-size: 11px;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -600,6 +618,59 @@
   </style>
 </head>
 <body>
+<svg class="login-backdrop" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="login-scene-base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#edf3ff"/>
+      <stop offset="0.48" stop-color="#dde8ff"/>
+      <stop offset="1" stop-color="#f4efff"/>
+    </linearGradient>
+    <radialGradient id="login-scene-indigo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#6d8fff" stop-opacity="0.46"/>
+      <stop offset="0.58" stop-color="#6d8fff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#6d8fff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="login-scene-cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#57d1e5" stop-opacity="0.34"/>
+      <stop offset="0.6" stop-color="#57d1e5" stop-opacity="0.09"/>
+      <stop offset="1" stop-color="#57d1e5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="login-scene-ribbon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f6fff" stop-opacity="0.25"/>
+      <stop offset="0.5" stop-color="#3fbfd8" stop-opacity="0.13"/>
+      <stop offset="1" stop-color="#9d7bff" stop-opacity="0.2"/>
+    </linearGradient>
+    <pattern id="login-scene-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity="0.32"/>
+    </pattern>
+    <filter id="login-scene-blur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="64"/>
+    </filter>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#login-scene-base)"/>
+  <rect width="1600" height="1000" fill="url(#login-scene-grid)"/>
+  <ellipse cx="140" cy="60" rx="920" ry="700" fill="url(#login-scene-indigo)"/>
+  <ellipse cx="1490" cy="930" rx="900" ry="720" fill="url(#login-scene-cyan)"/>
+  <g filter="url(#login-scene-blur)">
+    <circle cx="1350" cy="120" r="250" fill="#7083ff" opacity="0.24"/>
+    <circle cx="210" cy="900" r="290" fill="#51cce1" opacity="0.17"/>
+  </g>
+  <path d="M-240 930C80 620 380 790 690 470S1230 70 1830 230V1080H-240Z" fill="url(#login-scene-ribbon)"/>
+  <path d="M-180 300C230 60 500 220 780 10S1300 -80 1760 170" fill="none" stroke="#ffffff" stroke-width="78" stroke-opacity="0.18" filter="url(#login-scene-blur)"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.4">
+    <ellipse cx="800" cy="500" rx="690" ry="390" transform="rotate(-9 800 500)"/>
+    <ellipse cx="800" cy="500" rx="555" ry="300" transform="rotate(-9 800 500)"/>
+    <ellipse cx="800" cy="500" rx="425" ry="218" transform="rotate(-9 800 500)"/>
+  </g>
+  <path d="M-20 812C310 760 520 590 770 400S1250 190 1630 80" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.44"/>
+  <g fill="#ffffff" opacity="0.55">
+    <circle cx="230" cy="280" r="4"/>
+    <circle cx="1420" cy="220" r="3"/>
+    <circle cx="1320" cy="780" r="5"/>
+    <circle cx="390" cy="760" r="3"/>
+    <circle cx="1040" cy="930" r="4"/>
+  </g>
+</svg>
 <main class="auth-card">
   <section class="brand-panel" aria-label="组织与系统信息">
     <div class="org-badge">
