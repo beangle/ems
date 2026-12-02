@@ -403,6 +403,7 @@
       gap: 10px;
       height: 52px;
       padding: 0 15px;
+      overflow: hidden;
       border: 1px solid var(--line);
       border-radius: 14px;
       background: #fbfcfd;
@@ -423,18 +424,49 @@
     }
 
     .field-input {
+      flex: 1 1 auto;
+      min-width: 0;
       width: 100%;
+      height: 100%;
+      margin: 0;
       padding: 0;
       color: var(--ink);
       border: 0;
+      border-radius: inherit;
       outline: 0;
       background: transparent;
+      box-shadow: none;
       font: inherit;
       font-size: 16px;
+      -webkit-appearance: none;
+      appearance: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .field-input::placeholder {
       color: #98a2b3;
+    }
+
+    .field-input:hover,
+    .field-input:focus,
+    .field-input:active {
+      border: 0;
+      outline: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .field-input:-webkit-autofill,
+    .field-input:-webkit-autofill:hover,
+    .field-input:-webkit-autofill:focus {
+      -webkit-text-fill-color: var(--ink);
+      caret-color: var(--ink);
+      -webkit-box-shadow: 0 0 0 1000px #fbfcfd inset;
+      transition: background-color 9999s ease-out 0s;
+    }
+
+    .input-shell:focus-within .field-input:-webkit-autofill {
+      -webkit-box-shadow: 0 0 0 1000px #fff inset;
     }
 
     .captcha-row {
@@ -445,7 +477,7 @@
     }
 
     .captcha-image {
-      width: 112px;
+      width: 150px;
       height: 52px;
       padding: 2px;
       object-fit: cover;
