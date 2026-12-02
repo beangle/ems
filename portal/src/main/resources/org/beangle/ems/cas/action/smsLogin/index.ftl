@@ -89,10 +89,10 @@
     .auth-card {
       position: relative;
       z-index: 2;
-      width: min(100%, 1080px);
-      min-height: 650px;
+      width: min(100%, 1000px);
+      min-height: 500px;
       display: grid;
-      grid-template-columns: minmax(0, 1.04fr) minmax(420px, 0.96fr);
+      grid-template-columns: minmax(0, 1.06fr) minmax(380px, 0.94fr);
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.72);
       border-radius: 32px;
@@ -120,7 +120,7 @@
       position: relative;
       display: flex;
       flex-direction: column;
-      padding: 42px;
+      padding: 36px;
       overflow: hidden;
       color: #fff;
       background:
@@ -210,7 +210,7 @@
 
     .brand-main {
       margin-top: auto;
-      padding: 54px 0 12px;
+      padding: 42px 0 8px;
     }
 
     .brand-kicker {
@@ -234,8 +234,8 @@
 
     .brand-main h1 {
       max-width: 12em;
-      margin: 16px 0 14px;
-      font-size: clamp(34px, 4vw, 52px);
+      margin: 14px 0 12px;
+      font-size: clamp(32px, 3.6vw, 46px);
       font-weight: 760;
       line-height: 1.08;
       letter-spacing: -0.035em;
@@ -246,15 +246,15 @@
       max-width: 25em;
       margin: 0;
       color: rgba(239, 244, 255, 0.82);
-      font-size: 14px;
-      line-height: 1.7;
+      font-size: 13px;
+      line-height: 1.65;
     }
 
     .feature-list {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin: 30px 0 0;
+      margin: 24px 0 0;
       padding: 0;
       list-style: none;
     }
@@ -263,7 +263,7 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 8px 12px;
+      padding: 7px 11px;
       color: rgba(244, 247, 255, 0.9);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 999px;
@@ -282,7 +282,7 @@
     }
 
     .brand-foot {
-      margin-top: 42px;
+      margin-top: 32px;
       color: rgba(226, 232, 255, 0.66);
       font-size: 11px;
       letter-spacing: 0.08em;
@@ -292,7 +292,7 @@
     .form-panel {
       display: flex;
       flex-direction: column;
-      padding: 50px 50px 32px;
+      padding: 38px 40px 26px;
       background: #fff;
     }
 
@@ -305,22 +305,22 @@
     }
 
     .form-panel h2 {
-      margin: 10px 0 0;
+      margin: 8px 0 0;
       color: var(--ink);
-      font-size: 31px;
+      font-size: 29px;
       font-weight: 740;
       line-height: 1.2;
       letter-spacing: -0.03em;
     }
 
     .form-subtitle {
-      margin: 10px 0 0;
+      margin: 8px 0 0;
       color: var(--muted);
       font-size: 13px;
     }
 
     .login-form {
-      margin-top: 30px;
+      margin-top: 24px;
     }
 
     .form-message {
@@ -339,27 +339,18 @@
     }
 
     .field {
-      margin-bottom: 17px;
-    }
-
-    .field-label {
-      display: block;
-      margin-bottom: 8px;
-      color: #344054;
-      font-size: 12px;
-      font-weight: 650;
-      letter-spacing: 0.02em;
+      margin-bottom: 14px;
     }
 
     .input-shell {
       display: flex;
       align-items: center;
-      gap: 10px;
-      height: 52px;
-      padding: 0 15px;
+      gap: 9px;
+      height: 48px;
+      padding: 0 14px;
       overflow: hidden;
       border: 1px solid var(--line);
-      border-radius: 14px;
+      border-radius: 13px;
       background: #fbfcfd;
       transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
     }
@@ -371,8 +362,8 @@
     }
 
     .field-icon {
-      width: 18px;
-      height: 18px;
+      width: 17px;
+      height: 17px;
       flex: 0 0 auto;
       color: #98a2b3;
     }
@@ -453,30 +444,30 @@
 
     .captcha-image {
       width: 150px;
-      height: 52px;
+      height: 48px;
       padding: 2px;
       object-fit: cover;
       border: 1px solid var(--line);
-      border-radius: 14px;
+      border-radius: 13px;
       background: #fff;
       cursor: pointer;
     }
 
     .login-btn {
       width: 100%;
-      height: 52px;
-      margin-top: 8px;
+      height: 48px;
+      margin-top: 6px;
       color: #fff;
       border: 1px solid rgba(67, 56, 202, 0.3);
-      border-radius: 14px;
+      border-radius: 13px;
       background: linear-gradient(135deg, #6366f1, #4f46e5 52%, #4338ca);
       box-shadow:
         0 14px 30px rgba(79, 70, 229, 0.24),
         0 1px 0 rgba(255, 255, 255, 0.22) inset;
       font: inherit;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
-      letter-spacing: 0.16em;
+      letter-spacing: 0.14em;
       cursor: pointer;
       transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
     }
@@ -499,31 +490,80 @@
         0 14px 30px rgba(79, 70, 229, 0.24);
     }
 
-    .aux-links {
+    .form-bottom {
+      margin-top: auto;
+      padding-top: 18px;
+      border-top: 1px solid #f2f4f7;
+    }
+
+    .alt-login {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-top: 18px;
-      font-size: 13px;
+      margin-bottom: 14px;
     }
 
-    .aux-links a {
+    .alt-login-label {
+      flex: 0 0 auto;
+      color: #98a2b3;
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    .alt-login-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+      margin-left: auto;
+    }
+
+    .alt-login-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 0;
+      color: #475467;
+      font-size: 12px;
+      line-height: 1;
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+
+    .alt-login-link svg {
+      width: 14px;
+      height: 14px;
+      flex: 0 0 auto;
+    }
+
+    .alt-login-link:hover {
       color: var(--brand-dark);
-      font-weight: 550;
+      text-decoration: none;
+    }
+
+    .alt-login-link:focus-visible {
+      outline: 0;
+      border-radius: 4px;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
     }
 
     .card-foot {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 16px;
-      margin-top: auto;
-      padding-top: 28px;
+      margin: 0;
+      padding: 0;
       color: #98a2b3;
-      border-top: 1px solid #f2f4f7;
       font-size: 11px;
       letter-spacing: 0.02em;
+    }
+
+    .card-foot a {
+      color: #667085;
+      font-weight: 550;
     }
 
     @media (max-width: 900px) {
@@ -610,10 +650,20 @@
         font-size: 26px;
       }
 
-      .card-foot {
+      .alt-login {
         flex-direction: column;
         align-items: flex-start;
-        gap: 4px;
+        gap: 8px;
+      }
+
+      .alt-login-list {
+        align-items: center;
+        justify-content: flex-start;
+        margin-left: 0;
+      }
+
+      .card-foot {
+        align-items: flex-end;
       }
     }
 
@@ -678,6 +728,14 @@
     <circle cx="1040" cy="930" r="4"/>
   </g>
 </svg>
+[#assign altService = ""]
+[#if Parameters['service']??]
+  [#assign altService = "&service=" + (Parameters['service']?url('UTF-8'))]
+[/#if]
+[#assign altSid = ""]
+[#if Parameters['sid_name']??]
+  [#assign altSid = "&sid_name=" + (Parameters['sid_name']?url('UTF-8'))]
+[/#if]
 <main class="auth-card">
   <section class="brand-panel" aria-label="组织与系统信息">
     <div class="org-badge">
@@ -716,40 +774,37 @@
       <div class="form-message" id="error_msg" role="alert" aria-live="polite">${error!''}</div>
 
       <div class="field">
-        <label class="field-label" for="username">用户名</label>
         <div class="input-shell">
           <svg class="field-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"/>
           </svg>
           <input name="username" id="username" tabindex="1" autofocus="autofocus" class="field-input"
-                 placeholder="${b.text('ui.login.username.tip')}" type="text" value="${Parameters['username']!}"
+                 placeholder="用户名" type="text" value="${Parameters['username']!}" aria-label="用户名"
                  autocomplete="username" autocapitalize="none" spellcheck="false"/>
         </div>
       </div>
 
       <div class="field">
-        <label class="field-label" for="smsCode">短信验证码</label>
         <div class="input-shell">
           <svg class="field-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M0 8a4 4 0 0 1 7.465-2H14a.5.5 0 0 1 .354.146l1.5 1.5a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0L13 9.207l-.646.647a.5.5 0 0 1-.708 0L11 9.207l-.646.647a.5.5 0 0 1-.708 0L9 9.207l-.646.647A.5.5 0 0 1 8 10h-.535A4 4 0 0 1 0 8m4-3a3 3 0 1 0 2.712 4.285A.5.5 0 0 1 7.163 9h.63l.853-.854a.5.5 0 0 1 .708 0l.646.647.646-.647a.5.5 0 0 1 .708 0l.646.647.646-.647a.5.5 0 0 1 .708 0l.646.647.793-.793-1-1h-6.63a.5.5 0 0 1-.451-.285A3 3 0 0 0 4 5"/>
             <path d="M4 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>
           </svg>
           <input name="smsCode" id="smsCode" tabindex="2" class="field-input"
-                 placeholder="短信验证码" value="" maxlength="6" autocomplete="one-time-code" inputmode="numeric"/>
+                 placeholder="短信验证码" value="" aria-label="短信验证码" maxlength="6" autocomplete="one-time-code" inputmode="numeric"/>
           <button type="button" class="send-btn" tabindex="3" onclick="send(this.form);return false;">发送</button>
         </div>
       </div>
 
       [#if setting.enableCaptcha]
       <div class="field">
-        <label class="field-label" for="captcha_response">图片验证码</label>
         <div class="captcha-row">
           <div class="input-shell">
             <svg class="field-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d="M12.258 3h-8.51l-.083 2.46h.479c.26-1.544.758-1.783 2.693-1.845l.424-.013v7.827c0 .663-.144.82-1.3.923v.52h4.082v-.52c-1.162-.103-1.306-.26-1.306-.923V3.602l.431.013c1.934.062 2.434.301 2.693 1.846h.479z"/>
             </svg>
             <input name="captcha_response" id="captcha_response" tabindex="4" class="field-input" type="text"
-                   value="" placeholder="图片验证码" autocomplete="off" onblur="validate_captcha(this.value)"/>
+                   value="" placeholder="图片验证码" aria-label="图片验证码" autocomplete="off" onblur="validate_captcha(this.value)"/>
           </div>
           <img src="${captcha_url}?t=${current_timestamp}" id="captcha_image" class="captcha-image"
                title="点击更换" alt="图片验证码" onclick="change_captcha()"/>
@@ -759,17 +814,32 @@
 
       <button type="submit" name="submitBtn" tabindex="5" class="login-btn"
               onclick="return checkLogin(this.form)">登录</button>
-
-      <div class="aux-links">
-        <a href="javascript:void(0)" onclick="changeLogin()">密码登录</a>
-        <a href="${b.base}/cas/safety.html" target="_blank">隐私安全</a>
-      </div>
     </form>
 
-    <footer class="card-foot">
-      <span>安全登录入口</span>
-      <span>账号安全</span>
-    </footer>
+    <div class="form-bottom">
+      <div class="alt-login">
+        <span class="alt-login-label">其他登录方式</span>
+        <div class="alt-login-list">
+          <a class="alt-login-link" href="${b.base}/cas/login?local=1${altService?html}${altSid?html}">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-6 5c0-.9.5-2.1 1.6-2.9C4.7 9.3 6.2 9 8 9s3.3.3 4.4 1.1C13.5 10.9 14 12.1 14 13v.5H2z"/>
+            </svg>
+            账号登录
+          </a>
+          [#if setting.remoteLoginUrl?? && (setting.displayLoginSwitch!false)]
+          <a class="alt-login-link" href="${b.base}/cas/login?remote=1${altService?html}${altSid?html}">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 .5 1.5 3v4.5c0 3.6 2.6 6.8 6.5 8 3.9-1.2 6.5-4.4 6.5-8V3zm3.1 5.3a.75.75 0 0 0-1.1-1.1L6.9 7.8 5.9 6.8a.75.75 0 0 0-1.1 1.1l1.6 1.6a.75.75 0 0 0 1.1 0z"/>
+            </svg>
+            统一身份认证
+          </a>
+          [/#if]
+        </div>
+      </div>
+      <footer class="card-foot">
+        <a href="${b.base}/cas/safety.html" target="_blank">隐私安全</a>
+      </footer>
+    </div>
   </section>
 </main>
 <script type="text/javascript">
@@ -837,24 +907,6 @@
   function displayInfo(msg) {
     document.getElementById("error_msg").innerHTML = msg;
     document.getElementById("error_msg").style.color = "green";
-  }
-
-  function changeLogin() {
-    form.action = "${b.base}/cas/login";
-    addHidden(form, "local", "1");
-    form.submit();
-  }
-
-  function addHidden(form, name, value) {
-    if (!form[name]) {
-      var input = document.createElement('input');
-      input.setAttribute("name", name);
-      input.setAttribute("value", value);
-      input.setAttribute("type", "hidden");
-      form.appendChild(input);
-    } else {
-      form[name].value = value;
-    }
   }
 
   (function () {
