@@ -3,7 +3,7 @@ import sbt.*
 
 object EmsDepends {
   val beangle_commons = "org.beangle.commons" % "beangle-commons" % "6.3.9"
-  val beangle_cdi = "org.beangle.cdi" % "beangle-cdi" % "0.10.8"
+  val beangle_cdi = "org.beangle.cdi" % "beangle-cdi" % "0.10.9"
   val beangle_bui_tag = "org.beangle.bui" % "beangle-bui-tag" % "0.9.7"
   val beangle_bui_bootstrap = "org.beangle.bui" % "beangle-bui-bootstrap" % "0.9.7"
   val beangle_cache = "org.beangle.cache" % "beangle-cache" % "0.1.24"
