@@ -49,6 +49,8 @@ class User extends LongId, Coded, Named, Updatable, TemporalOn, Principal, Remar
   var avatarId: Option[String] = None
   /** 是否锁定 */
   var locked: Boolean = uninitialized
+  /** 是否由用户主动开启二次验证；系统强制时不依赖该值 */
+  var mfaEnabled: Boolean = uninitialized
   /** 密码 */
   var password: String = uninitialized
   /** 密码过期日期 */

@@ -50,11 +50,12 @@ ${b.static.load(["ems-shell"])}
               </p>
             </li>
             <li class="user-footer">
-              [#if !nav.principal.credentialReadOnly]
               <div class="float-sm-start">
+                [#if !nav.principal.credentialReadOnly]
                 <a href="/cas/edit" class="btn btn-default btn-flat"><i class="nav-icon far fa-user"></i>修改密码</a>
+                [/#if]
+                <a href="${nav.ems.portal}/user/mfa" class="btn btn-default btn-flat"><i class="nav-icon fas fa-shield-alt"></i>二次验证</a>
               </div>
-              [/#if]
               <div class="float-sm-end">
                 <a href="${b.url('!logout')}" onclick="emsShell.clearNavStateOnLogout();return true;" class="btn btn-default btn-flat" target="_top">
                   <i class="nav-icon fa fa-door-open"></i>退出&nbsp;&nbsp;

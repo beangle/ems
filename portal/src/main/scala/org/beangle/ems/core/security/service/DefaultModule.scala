@@ -45,8 +45,10 @@ class DefaultModule extends BindModule {
     bind(classOf[TotpSecretGenerator])
     bind(classOf[MfaPolicyService])
       .property("enabledConfig", $("login.mfa.enabled"))
+      .property("requiredConfig", $("login.mfa.required"))
       .property("methodsConfig", $("login.mfa.methods"))
     bind(classOf[MfaCredentialService])
+    bind(classOf[MfaSelfService])
     bind(classOf[MfaSmsChallengeService]).constructor($("login.key"))
     bind(classOf[MfaAuthenticationService])
   }

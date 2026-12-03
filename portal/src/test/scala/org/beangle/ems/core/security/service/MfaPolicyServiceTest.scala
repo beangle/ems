@@ -24,20 +24,32 @@ import org.scalatest.matchers.should.Matchers
 class MfaPolicyServiceTest extends AnyFunSuite, Matchers {
 
   test("parse enabled policy with supported methods") {
-    MfaPolicyService.parse(true, "totp,sms") should be(
-      Right(MfaPolicyConfig(true, Set(MfaMethod.Totp, MfaMethod.Sms)))
+    MfaPolicyService.parse(true, false, "totp,sms") should be(
+      Right(MfaPolicyConfig(true, false, Set(MfaMethod.Totp, MfaMethod.Sms)))
     )
   }
 
   test("enabled policy requires at least one supported method") {
-    MfaPolicyService.parse(true, "") should be(Left("启用二次验证时至少配置一种方式: totp 或 sms"))
+    MfaPolicyService.parse(true, false, "") should be(Left("启用二次验证时至少配置一种方式: totp 或 sms"))
   }
 
   test("unknown methods are rejected instead of silently ignored") {
-    MfaPolicyService.parse(true, "totp,email") should be(Left("不支持的二次验证方式: email"))
+    MfaPolicyService.parse(true, false, "totp,email") should be(Left("不支持的二次验证方式: email"))
   }
 
   test("disabled policy accepts empty methods and does not trigger mfa") {
-    MfaPolicyService.parse(false, "") should be(Right(MfaPolicyConfig(false, Set.empty)))
+    MfaPolicyService.parse(false, false, "") should be(Right(MfaPolicyConfig(false, false, Set.empty)))
+  }
+
+  test("required policy covers users without a personal preference") {
+    MfaPolicyService.parse(true, true, "totp") should be(
+      Right(MfaPolicyConfig(true, true, Set(MfaMethod.Totp)))
+    )
+  }
+
+  test("required policy cannot be configured without capability") {
+    MfaPolicyService.parse(false, true, "totp") should be(
+      Left("未启用二次验证能力时不能设置强制认证")
+    )
   }
 }

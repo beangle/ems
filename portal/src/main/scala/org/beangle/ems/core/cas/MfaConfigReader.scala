@@ -24,6 +24,7 @@ object MfaConfigReader {
 
   def parseMfa(mfa: Node): Either[String, MfaPolicyConfig] = {
     val enabled = java.lang.Boolean.parseBoolean(mfa.get("enabled", "true").trim)
-    MfaPolicyService.parse(enabled, mfa.get("methods", "totp").trim)
+    val required = java.lang.Boolean.parseBoolean(mfa.get("required", "false").trim)
+    MfaPolicyService.parse(enabled, required, mfa.get("methods", "totp").trim)
   }
 }

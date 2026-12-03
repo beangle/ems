@@ -30,19 +30,25 @@ class MfaConfigReaderTest extends AnyFunSuite, Matchers {
       """<config><login enableSmsLogin="false"><mfa enabled="true" methods="totp,sms"/></login></config>""")
     val mfa = (doc \\ "config" \\ "login" \ "mfa").head
     MfaConfigReader.parseMfa(mfa) should be(
-      Right(MfaPolicyConfig(true, Set(MfaMethod.Totp, MfaMethod.Sms)))
+      Right(MfaPolicyConfig(true, false, Set(MfaMethod.Totp, MfaMethod.Sms)))
     )
   }
 
   test("mfa element enables second factor by default") {
     val doc = Document.parse("""<config><login><mfa/></login></config>""")
     val mfa = (doc \\ "config" \\ "login" \ "mfa").head
-    MfaConfigReader.parseMfa(mfa) should be(Right(MfaPolicyConfig(true, Set(MfaMethod.Totp))))
+    MfaConfigReader.parseMfa(mfa) should be(Right(MfaPolicyConfig(true, false, Set(MfaMethod.Totp))))
   }
 
   test("explicit enabled false overrides the mfa element default") {
     val doc = Document.parse("""<config><login><mfa enabled="false" methods="sms"/></login></config>""")
     val mfa = (doc \\ "config" \\ "login" \ "mfa").head
-    MfaConfigReader.parseMfa(mfa) should be(Right(MfaPolicyConfig(false, Set(MfaMethod.Sms))))
+    MfaConfigReader.parseMfa(mfa) should be(Right(MfaPolicyConfig(false, false, Set(MfaMethod.Sms))))
+  }
+
+  test("read required policy from mfa element") {
+    val doc = Document.parse("""<config><login><mfa required="true" methods="totp"/></login></config>""")
+    val mfa = (doc \\ "config" \\ "login" \ "mfa").head
+    MfaConfigReader.parseMfa(mfa) should be(Right(MfaPolicyConfig(true, true, Set(MfaMethod.Totp))))
   }
 }

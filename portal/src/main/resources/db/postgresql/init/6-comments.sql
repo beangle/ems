@@ -502,6 +502,7 @@ comment on column ems.usr_users.end_on is '失效日期';
 comment on column ems.usr_users.group_id is '组ID';
 comment on column ems.usr_users.id is '非业务主键:auto_increment';
 comment on column ems.usr_users.locked is '是否锁定';
+comment on column ems.usr_users.mfa_enabled is '用户是否主动开启二次验证';
 comment on column ems.usr_users.mobile is '手机号码';
 comment on column ems.usr_users.name is '姓名';
 comment on column ems.usr_users.openid is 'openid?';

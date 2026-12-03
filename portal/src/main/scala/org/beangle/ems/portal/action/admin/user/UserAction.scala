@@ -320,8 +320,8 @@ class UserAction extends RestfulAction[User], ExportSupport[User] {
     businessLogger.info("解除用户的二次验证绑定", user.id,
       Map("target" -> user.code, "operator" -> Securities.user, "removed" -> removed, "at" -> Instant.now.toString))
     val message =
-      if (removed) s"已解除${user.name}的二次验证绑定"
-      else s"${user.name}没有二次验证绑定"
+      if (removed) s"已解除${user.name}的二次验证"
+      else s"${user.name}没有开启二次验证"
     redirect("edit", Map("id" -> user.id), message)
   }
 

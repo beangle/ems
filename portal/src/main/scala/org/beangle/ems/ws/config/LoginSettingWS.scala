@@ -66,6 +66,7 @@ class LoginSettingWS extends ActionSupport, ServletSupport {
     val mfa = new Properties
     mfa.put("enabled", setting.mfaEnabled)
     mfa.put("methods", setting.mfaMethods.toArray)
+    mfa.put("required", setting.mfaRequired)
 
     val login = new Properties
     login.put("remote", remote)

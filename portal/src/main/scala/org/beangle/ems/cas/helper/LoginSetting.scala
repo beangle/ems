@@ -19,6 +19,7 @@ package org.beangle.ems.cas.helper
 
 import org.beangle.ids.cas.CasSetting
 import org.beangle.ids.mfa.MfaPolicyProvider
+import org.beangle.ems.core.security.service.EmsMfaPolicy
 import scala.compiletime.uninitialized
 
 /** 登录入口需要的展示信息和可用能力。 */
@@ -30,7 +31,8 @@ final case class LoginSetting(
     qrcodeEnabled: Boolean,
     captchaEnabled: Boolean,
     mfaEnabled: Boolean,
-    mfaMethods: Seq[String])
+    mfaMethods: Seq[String],
+    mfaRequired: Boolean)
 
 class LoginSettingService {
   var brandingService: LoginBrandingService = uninitialized
@@ -46,7 +48,11 @@ class LoginSettingService {
       setting.enableQrcodeLogin,
       setting.enableCaptcha,
       mfaPolicyProvider.enabled,
-      mfaPolicyProvider.methods.toSeq.map(_.text).sorted
+      mfaPolicyProvider.methods.toSeq.map(_.text).sorted,
+      mfaPolicyProvider match {
+        case policy: EmsMfaPolicy => policy.required
+        case _ => false
+      }
     )
   }
 }

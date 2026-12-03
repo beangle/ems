@@ -140,13 +140,13 @@
   [@b.div href="/portal/admin/user/profile?forEdit=1&profile.user.id=${user.id}" /]
   [/@]
   [/#if]
-  [#if mfaBindings?size>0]
+  [#if user.mfaEnabled || mfaBindings?size>0]
   [@b.tab label="二次验证"]
   <div style="padding:1rem 0.5rem;">
     <table class="table table-sm table-detail">
       <tr>
-        <td class="title" style="width:120px;">绑定状态:</td>
-        <td>已绑定</td>
+        <td class="title" style="width:120px;">开启状态:</td>
+        <td>[#if user.mfaEnabled]用户已开启[#else]已绑定[/#if]</td>
       </tr>
       [#list mfaBindings as binding]
       <tr>
@@ -161,13 +161,13 @@
     </table>
     <script>
       function confirmResetMfa() {
-        return confirm("解除后，该用户下次登录时需要重新绑定二次验证。确定解除？");
+        return confirm("解除后，该用户的二次验证绑定和主动开启状态都会被清除。确定解除？");
       }
     </script>
     [@b.form action="!resetMfa" theme="list"]
       <input type="hidden" name="user.id" value="${user.id}"/>
       [@b.formfoot]
-        [@b.submit value="解除绑定" onsubmit="confirmResetMfa"/]
+        [@b.submit value="解除二次验证" onsubmit="confirmResetMfa"/]
       [/@]
     [/@]
   </div>

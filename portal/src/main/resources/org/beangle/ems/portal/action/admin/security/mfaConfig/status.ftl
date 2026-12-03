@@ -1,14 +1,24 @@
 [#ftl]
 [#if !b.ajax]
 [@b.head/]
-[@b.toolbar title="二次验证状态"]bar.addBack();[/@]
+[@b.toolbar title="二次验证能力"]bar.addBack();[/@]
 [/#if]
 [@b.messages slash="3"/]
 <div class="card" style="margin:1rem 0.5rem">
   <div class="card-body">
-    <h5>系统策略</h5>
+    <h5>系统能力</h5>
     <ul class="list-group">
       <li class="list-group-item">状态: [#if mfaEnabled]已启用[#else]未启用[/#if]</li>
+      <li class="list-group-item">
+        使用方式:
+        [#if !mfaEnabled]
+          --
+        [#elseif mfaRequired]
+          系统强制（所有用户）
+        [#else]
+          用户自愿开启
+        [/#if]
+      </li>
       <li class="list-group-item">
         验证方式:
         [#if mfaEnabled && mfaMethods?size>0]
@@ -18,7 +28,11 @@
         [/#if]
       </li>
     </ul>
-    <p class="text-muted mt-2 mb-0">策略由部署配置统一控制，用户绑定可在用户修改页查看和解除。</p>
+    [#if mfaRequired]
+    <p class="text-muted mt-2 mb-0">部署配置已强制所有用户使用二次验证。用户仍可绑定或重新绑定验证方式，但不能关闭。</p>
+    [#else]
+    <p class="text-muted mt-2 mb-0">部署配置只决定系统是否提供二次验证能力。用户可在头像菜单的“二次验证”中自行开启、重新绑定或关闭。</p>
+    [/#if]
   </div>
 </div>
 [#if !b.ajax]

@@ -30,8 +30,13 @@ import java.time.Instant
 /** 管理页面展示用的二次验证绑定信息，不包含密钥。 */
 final case class MfaBindingInfo(method: String, label: String, confirmedAt: Instant)
 
+/** 用户自愿开启二次验证的偏好。短信没有绑定物，因此必须单独持久化。 */
+trait MfaPreferenceStore {
+  def isEnabled(username: String): Boolean
+}
+
 /** TOTP 凭证的绑定、读取与管理员重置。 */
-class MfaCredentialService extends MfaCredentialStore {
+class MfaCredentialService extends MfaCredentialStore, MfaPreferenceStore {
 
   var entityDao: EntityDao = uninitialized
   var userService: UserService = uninitialized
@@ -57,6 +62,23 @@ class MfaCredentialService extends MfaCredentialStore {
 
   override def hasTotp(username: String): Boolean = find(username).nonEmpty
 
+  override def isEnabled(username: String): Boolean = {
+    userService.get(username).exists(_.mfaEnabled)
+  }
+
+  /** 记录用户主动开启或关闭二次验证。 */
+  def setEnabled(username: String, enabled: Boolean): Boolean = {
+    userService.get(username) match {
+      case None => false
+      case Some(user) =>
+        if user.mfaEnabled != enabled then {
+          user.mfaEnabled = enabled
+          entityDao.saveOrUpdate(user)
+        }
+        true
+    }
+  }
+
   /** 解密后的原始密钥；失败时返回 None，不向外抛异常消息。 */
   override def secretOf(username: String): Option[Array[Byte]] = {
     find(username).flatMap { credential =>
@@ -81,18 +103,30 @@ class MfaCredentialService extends MfaCredentialStore {
           }
         credential.secretCipher = cipher.encrypt(Base32.encode(secret))
         credential.confirmedAt = Instant.now
+        if !user.mfaEnabled then {
+          user.mfaEnabled = true
+          entityDao.saveOrUpdate(user)
+        }
         entityDao.saveOrUpdate(credential)
         true
     }
   }
 
-  /** 管理员重置：删除目标用户的全部二次验证凭证，返回是否删除。 */
+  /** 管理员重置：删除目标用户的全部二次验证凭证并关闭用户偏好，返回是否有变化。 */
   def reset(username: String): Boolean = {
-    val credentials = credentialsOf(username)
-    if (credentials.isEmpty) false
-    else {
-      entityDao.remove(credentials)
-      true
+    var changed = false
+    userService.get(username) foreach { user =>
+      if user.mfaEnabled then {
+        user.mfaEnabled = false
+        entityDao.saveOrUpdate(user)
+        changed = true
+      }
     }
+    val credentials = credentialsOf(username)
+    if (credentials.nonEmpty) {
+      entityDao.remove(credentials)
+      changed = true
+    }
+    changed
   }
 }

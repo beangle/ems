@@ -19,6 +19,7 @@ package org.beangle.ems.cas.helper
 
 import org.beangle.ems.core.config.model.{Domain, Org}
 import org.beangle.ems.core.config.service.DomainService
+import org.beangle.ems.core.security.service.EmsMfaPolicy
 import org.beangle.ids.cas.CasSetting
 import org.beangle.ids.mfa.{MfaMethod, MfaPolicyProvider}
 import org.scalatest.funsuite.AnyFunSuite
@@ -44,6 +45,7 @@ class LoginSettingServiceTest extends AnyFunSuite, Matchers {
     result.captchaEnabled should be(true)
     result.mfaEnabled should be(true)
     result.mfaMethods should be(Seq("sms", "totp"))
+    result.mfaRequired should be(false)
   }
 
   test("report disabled remote and second factor") {
@@ -60,7 +62,15 @@ class LoginSettingServiceTest extends AnyFunSuite, Matchers {
     result.mfaMethods should be(empty)
   }
 
-  private def service(setting: CasSetting, mfaEnabled: Boolean, mfaMethods: Set[MfaMethod]): LoginSettingService = {
+  test("expose required mfa policy") {
+    val result = service(new CasSetting, mfaEnabled = true, Set(MfaMethod.Totp), mfaRequired = true).get(isEn = false)
+
+    result.mfaEnabled should be(true)
+    result.mfaRequired should be(true)
+  }
+
+  private def service(setting: CasSetting, mfaEnabled: Boolean, mfaMethods: Set[MfaMethod],
+                      mfaRequired: Boolean = false): LoginSettingService = {
     val domain = new Domain
     domain.name = "urp"
     domain.title = "教学服务系统"
@@ -79,10 +89,11 @@ class LoginSettingServiceTest extends AnyFunSuite, Matchers {
     val result = new LoginSettingService
     result.brandingService = brandingService
     result.setting = setting
-    result.mfaPolicyProvider = new MfaPolicyProvider {
+    result.mfaPolicyProvider = new MfaPolicyProvider with EmsMfaPolicy {
       override def enabled: Boolean = mfaEnabled
       override def methods: Set[MfaMethod] = mfaMethods
       override def issuer: String = domain.title
+      override def required: Boolean = mfaRequired
     }
     result
   }

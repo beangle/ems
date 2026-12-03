@@ -18,12 +18,13 @@
 package org.beangle.ems.portal.action.admin.security
 
 import org.beangle.ids.mfa.MfaPolicyProvider
+import org.beangle.ems.core.security.service.EmsMfaPolicy
 import org.beangle.webmvc.annotation.mapping
 import org.beangle.webmvc.support.ActionSupport
 import org.beangle.webmvc.view.View
 import scala.compiletime.uninitialized
 
-/** 展示部署配置中当前生效的二次验证策略。 */
+/** 展示部署配置中当前提供的二次验证能力。 */
 class MfaConfigAction extends ActionSupport {
 
   var mfaPolicyProvider: MfaPolicyProvider = uninitialized
@@ -31,6 +32,10 @@ class MfaConfigAction extends ActionSupport {
   @mapping("status")
   def status(): View = {
     put("mfaEnabled", mfaPolicyProvider.enabled)
+    put("mfaRequired", mfaPolicyProvider match {
+      case policy: EmsMfaPolicy => policy.required
+      case _ => false
+    })
     put("mfaMethods", mfaPolicyProvider.methods.toSeq.sortBy(_.text).map(_.label))
     forward()
   }

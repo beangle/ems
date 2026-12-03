@@ -24,6 +24,6 @@ class DefaultModule extends BindModule {
   protected override def binding(): Unit = {
     bind(classOf[TodoAction], classOf[MessageAction])
 
-    bind(classOf[DocAction], classOf[NoticeAction], classOf[AvatarAction])
+    bind(classOf[DocAction], classOf[NoticeAction], classOf[AvatarAction], classOf[MfaAction])
   }
 }

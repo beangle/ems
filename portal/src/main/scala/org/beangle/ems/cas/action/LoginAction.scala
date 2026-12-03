@@ -28,6 +28,7 @@ import org.beangle.ids.cas.web.helper.{CaptchaHelper, CsrfDefender}
 import org.beangle.ids.mfa.{MfaAuthenticationService, MfaLoginViewModel, MfaVerifiedToken, MfaVerifyResult}
 import org.beangle.ids.service.LoginRetryService
 import org.beangle.ems.cas.helper.LoginHelper
+import org.beangle.ems.core.security.service.{EmsMfaPolicy, MfaPreferenceStore}
 import org.beangle.security.Securities
 import org.beangle.security.authc.*
 import org.beangle.security.context.SecurityContext
@@ -45,8 +46,9 @@ import scala.compiletime.uninitialized
 /** CAS password login with an optional second-factor step.
  *
  *  When no [[MfaAuthenticationService]] is bound, the action keeps the original one-step
- *  password flow. When MFA is configured and enabled, password verification only authenticates
- *  the credential; the session is created after the second factor succeeds.
+ *  password flow. When MFA is required by deployment policy or enabled by the account owner,
+ *  password verification only authenticates the credential; the session is created after the
+ *  second factor succeeds.
  */
 class LoginAction(securityManager: WebSecurityManager, ticketRegistry: TicketRegistry)
   extends ActionSupport, ServletSupport, Initializing {
@@ -92,12 +94,12 @@ class LoginAction(securityManager: WebSecurityManager, ticketRegistry: TicketReg
         if (Strings.isBlank(u.orNull) || Strings.isBlank(p.orNull)) {
           toLoginForm(request, service)
         } else {
+          val username = u.get.trim()
           val isService = getBoolean("isService", defaultValue = false)
-          if (mfaService.exists(_.rejectNonPageLogin(isService))) {
-            put("error", "系统已启用二次验证，请通过登录页面完成密码与动态验证码。")
+          if (isService && mfaRequired(username)) {
+            put("error", "该账户需要二次验证，请通过登录页面完成密码与动态验证码。")
             toLoginForm(request, service)
           } else if (isService || csrfDefender.valid(request, response)) {
-            val username = u.get.trim()
             if (!isService && setting.enableCaptcha && !captchaHelper.verify(request, response)) {
               put("error", "错误的验证码")
               toLoginForm(request, service)
@@ -127,7 +129,7 @@ class LoginAction(securityManager: WebSecurityManager, ticketRegistry: TicketReg
     if (setting.passwordReadOnly) token.addDetail("credentialReadOnly", true)
     try {
       mfaService match {
-        case Some(mfa) if mfa.policyEnabled =>
+        case Some(mfa) if mfaRequired(username) =>
           // Password is valid, but no session is created until the second factor succeeds.
           securityManager.authenticator.authenticate(token)
           mfa.suspend(username, Option(service), credentialEditMessage(username, password)) match {
@@ -240,6 +242,22 @@ class LoginAction(securityManager: WebSecurityManager, ticketRegistry: TicketReg
         }
       }
       if credentialOk then None else Some(msg)
+    }
+  }
+
+  @ignore
+  private def mfaRequired(username: String): Boolean = {
+    mfaService.exists { mfa =>
+      mfa.policyEnabled && (
+        (mfa.policyProvider match {
+          case policy: EmsMfaPolicy => policy.required
+          case _ => false
+        }) ||
+        (mfa.credentialStore match {
+          case store: MfaPreferenceStore => store.isEnabled(username)
+          case _ => false
+        })
+      )
     }
   }
 

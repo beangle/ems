@@ -179,12 +179,14 @@ class DefaultModule extends BindModule, Config.Provider {
             case Left(error) => throw new IllegalArgumentException(s"config/login/mfa: $error")
             case Right(config) =>
               datas += ("login.mfa.enabled" -> config.enabled.toString)
+              datas += ("login.mfa.required" -> config.required.toString)
               datas += ("login.mfa.methods" -> config.methods.map(_.text).toSeq.sorted.mkString(","))
           }
         }
       }
 
       datas.getOrElseUpdate("login.mfa.enabled", "false")
+      datas.getOrElseUpdate("login.mfa.required", "false")
       datas.getOrElseUpdate("login.mfa.methods", "totp")
 
       if (!datas.contains("login.origin")) {

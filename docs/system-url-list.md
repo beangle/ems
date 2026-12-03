@@ -36,7 +36,7 @@
 | `/portal/admin/user/depart` | DepartAction.index() | 部门管理 |
 | `/portal/admin/user/dimension` | DimensionAction.index() | 维度管理 |
 | `/portal/admin/user/group` | GroupAction.index() | 用户组管理 |
-| `/portal/admin/user/password-config` | PasswordConfigAction.index() | 密码策略（含二次验证状态标签） |
+| `/portal/admin/user/password-config` | PasswordConfigAction.index() | 密码策略（含二次验证能力标签） |
 | `/portal/admin/user/profile` | ProfileAction.index() | 用户档案管理 |
 | `/portal/admin/user/root` | RootAction.index() | 根用户管理 |
 | `/portal/admin/user/role/search` | RoleAction.search() | 角色搜索 |
@@ -61,7 +61,7 @@
 | `/portal/admin/security/permission/edit` | PermissionAction.edit() | 权限编辑 |
 | `/portal/admin/security/permission/save` | PermissionAction.save() | 保存权限 |
 | `/portal/admin/security/data-permission` | DataPermissionAction.index() | 数据权限管理 |
-| `/portal/admin/security/mfa-config/status` | MfaConfigAction.status() | 二次验证状态（嵌入密码策略页标签） |
+| `/portal/admin/security/mfa-config/status` | MfaConfigAction.status() | 二次验证能力（嵌入密码策略页标签） |
 
 ## 四、管理后台 — 配置管理 (`/portal/admin/config`)
 
@@ -125,6 +125,11 @@
 | `/portal/user/doc` | DocAction.index() | 我的文档 |
 | `/portal/user/doc/info` | DocAction.info() | 文档详情 |
 | `/portal/user/message/info` | MessageAction.info() | 消息详情 |
+| `/portal/user/mfa` | MfaAction.index() | 我的二次验证 |
+| `/portal/user/mfa/bind` | MfaAction.bind() | 开始绑定动态验证码 |
+| `/portal/user/mfa/confirm` | MfaAction.confirm() | 确认开启二次验证 |
+| `/portal/user/mfa/enable` | MfaAction.enable() | 使用短信验证码开启二次验证 |
+| `/portal/user/mfa/disable` | MfaAction.disable() | 关闭二次验证 |
 | `/portal/user/notice` | NoticeAction.index() | 我的通知 |
 | `/portal/user/notice/info` | NoticeAction.info() | 通知详情 |
 | `/portal/user/todo` | TodoAction.index() | 我的待办 |

@@ -25,6 +25,7 @@ import org.beangle.ids.cas.web.helper.CsrfDefender
 import org.beangle.ids.mfa.*
 import org.beangle.ids.service.{LoginRetryService, UserMobileProvider}
 import org.beangle.ids.service.UserMobileProvider.MobileInfo
+import org.beangle.ems.core.security.service.{EmsMfaPolicy, MfaPreferenceStore}
 import org.beangle.notify.sms.{Mobile, SmsResponse, SmsSender, User}
 import org.beangle.security.authc.{AuthenticationException, Authenticator, BadCredentialException, DefaultAccount}
 import org.beangle.security.context.SecurityContext
@@ -158,17 +159,25 @@ class MfaLoginFlowTest extends AnyFunSuite, Matchers {
     override def maxAuthTries: Int = 5
   }
 
-  private class FakePolicy(policyEnabled: Boolean, policyMethods: Set[MfaMethod]) extends MfaPolicyProvider {
+  private class FakePolicy(policyEnabled: Boolean, policyMethods: Set[MfaMethod],
+                           policyRequired: Boolean = false) extends MfaPolicyProvider, EmsMfaPolicy {
     override def enabled: Boolean = policyEnabled
     override def methods: Set[MfaMethod] = policyMethods
     override def issuer: String = "Test Issuer"
+    override def required: Boolean = policyRequired
   }
 
-  private class FakeCredentials(secret: Array[Byte]) extends MfaCredentialStore {
+  private class FakeCredentials(secret: Array[Byte]) extends MfaCredentialStore, MfaPreferenceStore {
     var bound = true
+    var preferenceEnabled = true
     override def hasTotp(username: String): Boolean = bound
+    override def isEnabled(username: String): Boolean = preferenceEnabled
     override def secretOf(username: String): Option[Array[Byte]] = if bound then Some(secret) else None
-    override def bindTotp(username: String, raw: Array[Byte]): Boolean = { bound = true; true }
+    override def bindTotp(username: String, raw: Array[Byte]): Boolean = {
+      bound = true
+      preferenceEnabled = true
+      true
+    }
   }
 
   private class FakeQr extends MfaQrCodeRenderer {
@@ -192,10 +201,10 @@ class MfaLoginFlowTest extends AnyFunSuite, Matchers {
     def error: Option[String] = attrs.get("error").map(_.toString)
   }
 
-  private class Fixture(enabled: Boolean, methods: Set[MfaMethod]) {
+  private class Fixture(enabled: Boolean, methods: Set[MfaMethod], required: Boolean = false) {
     val secret = "12345678901234567890".getBytes("US-ASCII")
     val securityManager = new FakeSecurityManager("secret")
-    val policy = new FakePolicy(enabled, methods)
+    val policy = new FakePolicy(enabled, methods, required)
     val credentials = new FakeCredentials(secret)
     val challengeService = new MfaChallengeService
     challengeService.cache = MfaCaches.build("test_mfa_login_flow", classOf[MfaChallenge], 300, None)
@@ -294,6 +303,44 @@ class MfaLoginFlowTest extends AnyFunSuite, Matchers {
     result.attrs.contains("mfa") should be(false)
   }
 
+  test("enabled capability does not challenge users without a binding") {
+    val f = new Fixture(enabled = true, Set(MfaMethod.Totp))
+    f.credentials.bound = false
+    f.credentials.preferenceEnabled = false
+    val result = f.loginAttempt()
+    f.securityManager.logins should be(1)
+    result.attrs.contains("mfa") should be(false)
+  }
+
+  test("opted-in sms user is challenged even without a totp binding") {
+    val f = new Fixture(enabled = true, Set(MfaMethod.Sms))
+    f.credentials.bound = false
+    f.credentials.preferenceEnabled = true
+    val result = f.loginAttempt()
+    f.securityManager.logins should be(0)
+    result.viewModel.methods.map(_.method) should be(Seq(MfaMethod.Sms))
+  }
+
+  test("required policy challenges users without a binding or preference") {
+    val f = new Fixture(enabled = true, Set(MfaMethod.Totp), required = true)
+    f.credentials.bound = false
+    f.credentials.preferenceEnabled = false
+    val result = f.loginAttempt()
+    f.securityManager.logins should be(0)
+    result.viewModel.methods.map(_.method) should be(Seq(MfaMethod.Totp))
+    result.viewModel.methods.head.qrDataUri should not be empty
+  }
+
+  test("required policy rejects isService login without a binding") {
+    val f = new Fixture(enabled = true, Set(MfaMethod.Totp), required = true)
+    f.credentials.bound = false
+    f.credentials.preferenceEnabled = false
+    val result = f.loginAttempt(extra = Map("isService" -> "true"))
+    f.securityManager.logins should be(0)
+    result.attrs.contains("mfa") should be(false)
+    result.error.isDefined should be(true)
+  }
+
   test("correct password without the second factor creates no session") {
     val f = new Fixture(enabled = true, Set(MfaMethod.Totp))
     val result = f.loginAttempt()
@@ -311,7 +358,7 @@ class MfaLoginFlowTest extends AnyFunSuite, Matchers {
     reopened.viewModel.hasError should be(false)
   }
 
-  test("isService login is rejected before password when mfa is enabled") {
+  test("isService login is rejected before password for a bound user") {
     val f = new Fixture(enabled = true, Set(MfaMethod.Totp))
     val result = f.loginAttempt(extra = Map("isService" -> "true"))
     f.securityManager.logins should be(0)
