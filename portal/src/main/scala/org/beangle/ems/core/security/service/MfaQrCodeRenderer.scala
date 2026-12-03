@@ -20,7 +20,7 @@ package org.beangle.ems.core.security.service
 import com.google.zxing.client.j2se.MatrixToImageWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.google.zxing.{BarcodeFormat, EncodeHintType, MultiFormatWriter}
-import org.beangle.commons.codec.binary.Base32
+import org.beangle.commons.codec.binary.{Base32, Base64}
 
 import java.io.ByteArrayOutputStream
 import java.net.URLEncoder
@@ -62,7 +62,8 @@ class MfaQrCodeRenderer extends org.beangle.ids.mfa.MfaQrCodeRenderer {
   }
 
   override def dataUri(content: String): String = {
-    "data:image/png;base64," + ju.Base64.getEncoder.encodeToString(renderPng(content))
+    // TODO Base64 可能存在提前优化风险，目前仅用于二维码 data URI，不用于密钥、令牌等敏感数据。
+    "data:image/png;base64," + Base64.encode(renderPng(content))
   }
 
   private def encode(text: String): String = {

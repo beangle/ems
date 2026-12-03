@@ -51,5 +51,13 @@ class MfaActionMappingTest extends AnyFunSuite, Matchers {
     val enable = mappings("enable")
     enable.url should endWith("/user/mfa/enable")
     enable.httpMethods should be(Set("POST"))
+
+    val webauthnOptions = mappings("webauthnOptions")
+    webauthnOptions.url should endWith("/user/mfa/webauthn/options")
+    webauthnOptions.httpMethods should be(Set("POST"))
+
+    val confirmWebAuthn = mappings("confirmWebAuthn")
+    confirmWebAuthn.url should endWith("/user/mfa/webauthn/confirm")
+    confirmWebAuthn.httpMethods should be(Set("POST"))
   }
 }

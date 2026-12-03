@@ -27,6 +27,13 @@
           --
         [/#if]
       </li>
+      [#if webauthnIgnoredReason??]
+      <li class="list-group-item text-warning">
+        WebAuthn 已忽略: ${webauthnIgnoredReason?html}
+      </li>
+      [#elseif webauthnSupported]
+      <li class="list-group-item">WebAuthn: 已启用（安全密钥/指纹）</li>
+      [/#if]
     </ul>
     [#if mfaRequired]
     <p class="text-muted mt-2 mb-0">部署配置已强制所有用户使用二次验证。用户仍可绑定或重新绑定验证方式，但不能关闭。</p>

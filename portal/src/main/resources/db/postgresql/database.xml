@@ -990,6 +990,25 @@
             <unique-key name="idx_user_mfa_credential" columns="user_id,&quot;method&quot;"/>
           </constraints>
         </table>
+        <table name="se_user_mfa_web_authn_credentials" comment="用户 WebAuthn 凭证">
+          <columns>
+            <column name="id" type="bigint" nullable="false" comment="非业务主键:auto_increment"/>
+            <column name="aaguid" type="varchar(50)" comment="认证器 AAGUID"/>
+            <column name="attestation_object" type="varchar(8000)" nullable="false" comment="注册凭证数据"/>
+            <column name="confirmed_at" type="timestamptz" nullable="false" comment="确认时间"/>
+            <column name="counter" type="bigint" nullable="false" defaultValue="0" comment="签名计数器"/>
+            <column name="credential_id" type="varchar(500)" nullable="false" comment="凭证ID"/>
+            <column name="last_used_at" type="timestamptz" comment="最近使用时间"/>
+            <column name="name" type="varchar(100)" nullable="false" comment="设备名称"/>
+            <column name="transports" type="varchar(200)" comment="传输方式"/>
+            <column name="user_id" type="bigint" nullable="false" comment="用户ID"/>
+          </columns>
+          <constraints>
+            <primary-key name="pk_user_webauthn_credential" columns="id"/>
+            <foreign-key name="fk_user_webauthn_credential" column="user_id" referenced-table="ems.usr_users" referenced-column="id"/>
+            <unique-key name="idx_user_webauthn_credential" columns="user_id,credential_id"/>
+          </constraints>
+        </table>
         <table name="usr_avatars" comment="头像">
           <columns>
             <column name="id" type="varchar(50)" nullable="false" comment="非业务主键:assigned"/>

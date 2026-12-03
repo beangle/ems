@@ -93,6 +93,7 @@ alter table ems.se_role_app_envs add constraint fk_pb6yiiog6q5e07wpe32tvxg7l for
 alter table ems.se_session_configs add constraint fk_1lninitsqmbijgecrywhb88e6 foreign key (category_id) references ems.usr_categories (id);
 alter table ems.se_session_configs add constraint fk_45ijj5mugsun1xt93tnqfsnh7 foreign key (domain_id) references ems.cfg_domains (id);
 alter table ems.se_user_mfa_credentials add constraint fk_kbmuj4xbx96nl0oixutptpavd foreign key (user_id) references ems.usr_users (id);
+alter table ems.se_user_mfa_web_authn_credentials add constraint fk_user_webauthn_credential foreign key (user_id) references ems.usr_users (id);
 alter table ems.usr_avatars add constraint fk_b5t09f57obh37di4c60bq9oab foreign key (user_id) references ems.usr_users (id);
 alter table ems.usr_categories add constraint fk_942y0yyte37hk7g2rtbsmw9a7 foreign key (org_id) references ems.cfg_orgs (id);
 alter table ems.usr_departs add constraint fk_4kmftkf1qayo2m8wthugjdy03 foreign key (parent_id) references ems.usr_departs (id);

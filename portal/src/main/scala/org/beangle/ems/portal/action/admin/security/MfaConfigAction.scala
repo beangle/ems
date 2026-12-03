@@ -37,6 +37,11 @@ class MfaConfigAction extends ActionSupport {
       case _ => false
     })
     put("mfaMethods", mfaPolicyProvider.methods.toSeq.sortBy(_.text).map(_.label))
+    put("webauthnSupported", mfaPolicyProvider.webauthn.nonEmpty)
+    put("webauthnIgnoredReason", mfaPolicyProvider match {
+      case policy: EmsMfaPolicy => policy.webauthnIgnoredReason.orNull
+      case _ => null
+    })
     forward()
   }
 }

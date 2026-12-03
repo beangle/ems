@@ -19,7 +19,8 @@ package org.beangle.ems.core.security.service
 
 import org.beangle.commons.cdi.BindModule
 import org.beangle.ems.core.security.service.impl.*
-import org.beangle.ids.mfa.{MfaAuthenticationService, MfaChallengeService, MfaSmsChallengeService, MfaTotpService}
+import org.beangle.ids.mfa.{DefaultMfaWebAuthnService, MfaAuthenticationService, MfaChallengeService,
+  MfaSmsChallengeService, MfaTotpService}
 import org.beangle.security.mfa.{MfaSecretCipher, TotpSecretGenerator}
 
 class DefaultModule extends BindModule {
@@ -51,5 +52,6 @@ class DefaultModule extends BindModule {
     bind(classOf[MfaSelfService])
     bind(classOf[MfaSmsChallengeService]).constructor($("login.key"))
     bind(classOf[MfaAuthenticationService])
+    bind(classOf[DefaultMfaWebAuthnService])
   }
 }

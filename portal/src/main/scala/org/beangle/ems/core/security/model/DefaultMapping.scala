@@ -86,6 +86,16 @@ object DefaultMapping extends MappingModule {
       index("idx_user_mfa_credential", true, e.user, e.method)
     }
 
+    bind[UserMfaWebAuthnCredential].declare { e =>
+      e.user & e.credentialId & e.attestationObject & e.counter & e.name & e.confirmedAt are notnull
+      e.credentialId is length(500)
+      e.attestationObject is length(8000)
+      e.transports is length(200)
+      e.aaguid is length(50)
+      e.name is length(100)
+      index("idx_user_webauthn_credential", true, e.user, e.credentialId)
+    }
+
     bind[SessionEvent].declare { e =>
       e.principal & e.username & e.name are length(100)
       e.detail is length(1000)
@@ -96,7 +106,8 @@ object DefaultMapping extends MappingModule {
       e.scope is(length(200), column("scope_"))
     }
 
-    all.except(classOf[SessionEvent], classOf[OAuthToken], classOf[UserMfaCredential]).cacheAll()
+    all.except(classOf[SessionEvent], classOf[OAuthToken], classOf[UserMfaCredential],
+      classOf[UserMfaWebAuthnCredential]).cacheAll()
   }
 
 }

@@ -130,6 +130,8 @@
 | `/portal/user/mfa/confirm` | MfaAction.confirm() | 确认开启二次验证 |
 | `/portal/user/mfa/enable` | MfaAction.enable() | 使用短信验证码开启二次验证 |
 | `/portal/user/mfa/disable` | MfaAction.disable() | 关闭二次验证 |
+| `/portal/user/mfa/webauthn/options` | MfaAction.webauthnOptions() | 获取安全密钥绑定参数 |
+| `/portal/user/mfa/webauthn/confirm` | MfaAction.confirmWebAuthn() | 完成安全密钥绑定 |
 | `/portal/user/notice` | NoticeAction.index() | 我的通知 |
 | `/portal/user/notice/info` | NoticeAction.info() | 通知详情 |
 | `/portal/user/todo` | TodoAction.index() | 我的待办 |

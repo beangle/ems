@@ -17,6 +17,7 @@
 
 package org.beangle.ems.portal.action.user
 
+import org.beangle.commons.json.JsonObject
 import org.beangle.ems.app.log.WebBusinessLogger
 import org.beangle.ems.core.security.service.{MfaBindingSetup, MfaSelfService}
 import org.beangle.ids.mfa.MfaMethod
@@ -47,6 +48,8 @@ class MfaAction extends ActionSupport {
     put("methods", mfaSelfService.availableMethods(username))
     put("bindings", bindings)
     put("totpBinding", bindings.find(_.method == MfaMethod.Totp.text).orNull)
+    put("webauthnEnabled", mfaSelfService.webauthnEnabled)
+    put("webauthnBindings", bindings.filter(_.method == MfaMethod.Webauthn.text))
     forward()
   }
 
@@ -93,6 +96,29 @@ class MfaAction extends ActionSupport {
         businessLogger.info("用户开启二次验证", username, Map("method" -> MfaMethod.Sms.text))
         redirect("index", "二次验证已开启")
       case Left(error) => redirect("index", error)
+    }
+  }
+
+  @mapping(value = "webauthn/options", methods = "post")
+  def webauthnOptions(): View = {
+    mfaSelfService.webauthnRegisterOptions(Securities.user) match {
+      case Right(setup) =>
+        ok(JsonObject("ok" -> true, "pending" -> setup.pendingToken, "options" -> setup.optionsJson))
+      case Left(error) =>
+        ok(JsonObject("ok" -> false, "message" -> error))
+    }
+  }
+
+  @mapping(value = "webauthn/confirm", methods = "post")
+  def confirmWebAuthn(): View = {
+    val username = Securities.user
+    mfaSelfService.confirmWebAuthn(username, get("pending").orNull, get("credential").orNull,
+      get("name").orNull) match {
+      case Right(_) =>
+        businessLogger.info("用户绑定安全密钥", username, Map("method" -> MfaMethod.Webauthn.text))
+        ok(JsonObject("ok" -> true))
+      case Left(error) =>
+        ok(JsonObject("ok" -> false, "message" -> error))
     }
   }
 

@@ -26,6 +26,7 @@ import org.beangle.ids.cas.service.{CasService, UsernameValidator}
 import org.beangle.ids.cas.ticket.TicketRegistry
 import org.beangle.ids.cas.web.helper.{CaptchaHelper, CsrfDefender}
 import org.beangle.ids.mfa.{MfaAuthenticationService, MfaLoginViewModel, MfaVerifiedToken, MfaVerifyResult}
+import org.beangle.ids.mfa.MfaMethod
 import org.beangle.ids.service.LoginRetryService
 import org.beangle.ems.cas.helper.LoginHelper
 import org.beangle.ems.core.security.service.{EmsMfaPolicy, MfaPreferenceStore}
@@ -173,7 +174,11 @@ class LoginAction(securityManager: WebSecurityManager, ticketRegistry: TicketReg
               toLoginForm(request, null)
           }
         } else {
-          mfaAuth.verify(challengeId, get("method").orNull, get("code").orNull, WebClient.get(request)) match {
+          val methodText = get("method").orNull
+          val credential = if MfaMethod.of(methodText).contains(MfaMethod.Webauthn) then {
+            get("credential").orNull
+          } else get("code").orNull
+          mfaAuth.verify(challengeId, methodText, credential, WebClient.get(request)) match {
             case MfaVerifyResult.Success(username, service, editMessage) =>
               val token = new MfaVerifiedToken(username)
               if (setting.passwordReadOnly) token.addDetail("credentialReadOnly", true)

@@ -589,9 +589,13 @@
           <span>${mfa.errorMessage?html}</span>
         </div>
         [/#if]
+        <div class="alert" role="alert" id="mfaClientError" hidden="hidden">
+          <span id="mfaClientErrorText"></span>
+        </div>
 
         <form name="mfaForm" action="${b.base}/cas/login/mfa" method="post">
           <input type="hidden" name="challenge" value="${mfa.challengeId?html}"/>
+          <input type="hidden" name="credential" id="credential"/>
 
           [#if (mfa.methods?size > 1)]
           <fieldset class="method-picker">
@@ -611,7 +615,17 @@
 
           [#list mfa.methods as m]
           <div class="method-panel" data-method-panel="${m.text?html}" [#if m?index != 0]hidden[/#if]>
-            [#if m.hasQr]
+            [#if m.isWebAuthn]
+            <div class="sms-summary" data-webauthn-options="${m.webAuthnOptionsJson?html}"
+                 data-webauthn-registration="${m.webAuthnRegistration?c}">
+              <strong>[#if m.webAuthnRegistration]绑定安全密钥[#else]使用指纹或安全密钥[/#if]</strong>
+              [#if m.hasWebAuthn]
+              <p>点击下方按钮后，按浏览器提示确认指纹、面容或插入安全密钥。</p>
+              [#else]
+              <p>当前无法发起安全密钥验证，请选择其他验证方式。</p>
+              [/#if]
+            </div>
+            [#elseif m.hasQr]
             <div class="qr-layout">
               <div class="qr-frame">
                 <img src="${m.qrSrc?html}" alt="动态验证码绑定二维码"/>
@@ -641,7 +655,7 @@
           </div>
           [/#list]
 
-          <div class="field code-block">
+          <div class="field code-block" id="mfaCodeBlock">
             <label class="field-label" for="code">6 位验证码</label>
             <input name="code" id="code" class="code-input" type="text" inputmode="numeric"
                    autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"
@@ -667,11 +681,38 @@
       form.submit();
     };
 
+    var codeBlock = document.getElementById("mfaCodeBlock");
+    var codeInput = document.getElementById("code");
+    var credentialInput = document.getElementById("credential");
+    var clientError = document.getElementById("mfaClientError");
+    var clientErrorText = document.getElementById("mfaClientErrorText");
+    var submittingWebAuthn = false;
+
+    function selectedMethod() {
+      var checked = document.querySelector('input[name="method"]:checked');
+      if (checked) return checked.value;
+      var input = document.querySelector('input[name="method"]');
+      return input ? input.value : "";
+    }
+
+    function showClientError(message) {
+      if (!clientError || !clientErrorText) return;
+      clientErrorText.textContent = message || "";
+      clientError.hidden = !message;
+    }
+
     function selectMethod(method) {
       document.querySelectorAll("[data-method-panel]").forEach(function (panel) {
         var active = panel.getAttribute("data-method-panel") === method;
         panel.hidden = !active;
       });
+      var webAuthn = method === "webauthn";
+      if (codeBlock) codeBlock.hidden = webAuthn;
+      if (codeInput) {
+        codeInput.disabled = webAuthn;
+        codeInput.required = !webAuthn;
+      }
+      showClientError("");
     }
 
     document.querySelectorAll('input[name="method"]').forEach(function (input) {
@@ -680,8 +721,98 @@
       });
     });
 
-    var checked = document.querySelector('input[name="method"]:checked');
-    if (checked) selectMethod(checked.value);
+    var initialMethod = selectedMethod();
+    if (initialMethod) selectMethod(initialMethod);
+
+    function base64UrlToBuffer(value) {
+      var base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+      var padding = base64.length % 4;
+      if (padding) base64 += "===".slice(0, 4 - padding);
+      var binary = atob(base64);
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    function prepareOptions(options, registration) {
+      options.challenge = base64UrlToBuffer(options.challenge);
+      if (registration && options.user && options.user.id) {
+        options.user.id = base64UrlToBuffer(options.user.id);
+      }
+      var descriptors = registration ? options.excludeCredentials : options.allowCredentials;
+      (descriptors || []).forEach(function (item) {
+        if (item.id) item.id = base64UrlToBuffer(item.id);
+      });
+      return options;
+    }
+
+    function bufferToBase64Url(value) {
+      if (!value) return null;
+      var bytes = new Uint8Array(value);
+      var binary = "";
+      for (var i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function credentialJson(credential) {
+      if (credential.toJSON) return JSON.stringify(credential.toJSON());
+      var response = credential.response;
+      var json = {
+        id: credential.id,
+        rawId: credential.id,
+        type: credential.type,
+        response: {
+          clientDataJSON: bufferToBase64Url(response.clientDataJSON)
+        }
+      };
+      if (response.attestationObject) {
+        json.response.attestationObject = bufferToBase64Url(response.attestationObject);
+      } else {
+        json.response.authenticatorData = bufferToBase64Url(response.authenticatorData);
+        json.response.signature = bufferToBase64Url(response.signature);
+        if (response.userHandle) json.response.userHandle = bufferToBase64Url(response.userHandle);
+      }
+      if (credential.response && credential.response.getTransports && json.response) {
+        json.response.transports = credential.response.getTransports();
+      }
+      return JSON.stringify(json);
+    }
+
+    function runWebAuthn(form) {
+      var panel = document.querySelector('[data-method-panel="webauthn"]');
+      if (!panel) throw new Error("当前页面没有安全密钥验证参数");
+      var rawOptions = panel.getAttribute("data-webauthn-options") || "";
+      if (!rawOptions) throw new Error("安全密钥验证参数不可用，请选择其他方式");
+      if (!window.PublicKeyCredential || !navigator.credentials) {
+        throw new Error("当前浏览器不支持安全密钥或指纹验证");
+      }
+      var registration = panel.getAttribute("data-webauthn-registration") === "true";
+      var publicKey = prepareOptions(JSON.parse(rawOptions), registration);
+      var operation = registration ? navigator.credentials.create({publicKey: publicKey})
+                                   : navigator.credentials.get({publicKey: publicKey});
+      showClientError("");
+      return operation.then(function (credential) {
+        credentialInput.value = credentialJson(credential);
+        submittingWebAuthn = true;
+        form.submit();
+      });
+    }
+
+    var form = document.forms.mfaForm;
+    if (form) {
+      form.addEventListener("submit", function (event) {
+        if (selectedMethod() !== "webauthn" || submittingWebAuthn) return;
+        event.preventDefault();
+        try {
+          runWebAuthn(form).catch(function (error) {
+            var message = error && error.name === "NotAllowedError" ? "操作已取消或超时" : (error.message || "安全密钥验证失败");
+            showClientError(message);
+          });
+        } catch (error) {
+          showClientError(error.message || "安全密钥验证失败");
+        }
+      });
+    }
 
     var settingsUrl = "${b.base}/api/platform/login/settings?format=json";
 

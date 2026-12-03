@@ -24,13 +24,13 @@ import org.scalatest.matchers.should.Matchers
 class MfaPolicyServiceTest extends AnyFunSuite, Matchers {
 
   test("parse enabled policy with supported methods") {
-    MfaPolicyService.parse(true, false, "totp,sms") should be(
-      Right(MfaPolicyConfig(true, false, Set(MfaMethod.Totp, MfaMethod.Sms)))
+    MfaPolicyService.parse(true, false, "totp,sms,webauthn") should be(
+      Right(MfaPolicyConfig(true, false, Set(MfaMethod.Totp, MfaMethod.Sms, MfaMethod.Webauthn)))
     )
   }
 
   test("enabled policy requires at least one supported method") {
-    MfaPolicyService.parse(true, false, "") should be(Left("启用二次验证时至少配置一种方式: totp 或 sms"))
+    MfaPolicyService.parse(true, false, "") should be(Left("启用二次验证时至少配置一种方式: totp、sms 或 webauthn"))
   }
 
   test("unknown methods are rejected instead of silently ignored") {

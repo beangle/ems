@@ -113,7 +113,7 @@ CAS Action 位于 `cas/action`，由 `cas/action/DefaultModule.scala` 绑定（L
 
 ### 6.2 ems 集成步骤（已完成）
 
-前置依赖：`beangle-ids` 升级到包含 Qrcode 相关类的版本（当前 `4.5.6-SNAPSHOT`，`project/Build.scala` 中 `beangle_ids` 依赖已指向该版本）。
+前置依赖：`beangle-ids` 升级到包含 Qrcode 相关类的版本（当前 `4.5.7-SNAPSHOT`，`project/Build.scala` 中 `beangle_ids` 依赖已指向该版本）。
 
 1. **绑定二维码服务** — `core/cas/TicketModule.scala`：
    ```scala
@@ -229,17 +229,17 @@ GET /api/platform/login/settings/captcha?format=json
 ```xml
 <config>
   <login enableSmsLogin="false">
-    <mfa methods="totp,sms" required="false"/>
+    <mfa methods="totp,sms,webauthn" required="false"/>
   </login>
 </config>
 ```
 
-存在 `<mfa>` 元素即提供二次验证能力，省略 `enabled` 时默认为 `true`；需要关闭时显式写 `enabled="false"`。没有 `<mfa>` 元素则完全不提供。`methods` 当前只接受 `totp`、`sms`；启用时若没有有效方式，或配置了未知方式，启动阶段会直接报配置错误。
+存在 `<mfa>` 元素即提供二次验证能力，省略 `enabled` 时默认为 `true`；需要关闭时显式写 `enabled="false"`。没有 `<mfa>` 元素则完全不提供。`methods` 接受 `totp`、`sms`、`webauthn`；启用时若没有有效方式，或配置了未知方式，启动阶段会直接报配置错误。`webauthn` 还要求 `Ems.base` 是 `https` 域名且不带端口，`cas`、`portal` 与 `base` 同源；不满足时从有效方式中移除并记录原因，若过滤后没有可用方式且 `required="true"`，启动直接失败。
 
 `required` 区分两种模式：
 
 - `required="false"`（默认）：系统只提供能力，用户通过头像菜单的“二次验证”自行开启；用户意愿保存在 `usr_users.mfa_enabled`，TOTP 绑定成功或短信开启成功后置为 true。
-- `required="true"`：所有用户登录都必须完成二次验证，不再读取用户偏好；未绑定 TOTP 的用户在登录页直接扫码绑定，短信可用且用户有手机号时也可改用短信。用户自助页不能关闭。
+- `required="true"`：所有用户登录都必须完成二次验证，不再读取用户偏好；未绑定 TOTP 的用户在登录页直接扫码绑定，短信可用且用户有手机号时也可改用短信，配置了 WebAuthn 时还可在登录页直接绑定安全密钥/指纹。用户自助页不能关闭。
 
 `required="true"` 必须同时 `enabled="true"`，否则启动阶段报配置错误。短信没有绑定物，因此不能再用“是否存在 TOTP 凭证”代替用户意愿，统一以 `usr_users.mfa_enabled` 判断。
 验证器 App 中显示的签发者固定取业务系统标题，不单独配置。
@@ -286,7 +286,7 @@ GET /api/platform/login/settings/captcha?format=json
 
 ---
 
-## 11. 登录二次验证（TOTP / 短信）
+## 11. 登录二次验证（TOTP / 短信 / WebAuthn）
 
 按基础原语、登录编排、用户自助三层沉淀：`security` 提供 TOTP 与密钥加密；`ids` 中 `org.beangle.ids.mfa` 与 `org.beangle.ids.cas` 平级，提供挑战和登录交互；`ems` 读取部署配置、存储用户偏好与凭证并渲染绑定页面。部署配置的 `enabled` 只决定是否提供能力，`required` 决定是否强制全员；非强制时由 `usr_users.mfa_enabled` 决定该账户是否挑战。没有 `<mfa>` 节点或 `enabled="false"` 时完全不提供，登录行为与原来一致。
 
@@ -294,17 +294,19 @@ GET /api/platform/login/settings/captcha?format=json
 
 - 本地页面用户名/密码登录由 ids 的 `LoginAction` 承接；EMS 绑定 `MfaAuthenticationService`、`MfaPolicyProvider` 等实现并提供 `mfa.ftl`。系统已提供能力且（`required="true"` 或该用户 `mfa_enabled=true`）时，密码通过后才**不立即建会话**，而是重定向到 GET `/cas/login/mfa?challenge=...`，刷新页面不会丢失 challenge。
 - 非强制模式下，未开启二次验证的用户按普通密码登录，不会被要求二次验证；用户可在登录后的头像菜单进入“二次验证”自助开启。
-- 第二次请求携带 `challenge` + `method` + `code`，只有 TOTP 或短信校验成功后才调用 `securityManager.login`，因此密码正确但未完成第二因素不会产生任何会话。
-- 需要二次验证的用户使用 `isService=1` 等非页面密码登录时，在密码校验前直接拒绝，不能以 API 方式跳过 TOTP/短信；未开启且非强制的用户不受影响。
+- 第二次请求对 TOTP/短信携带 `challenge` + `method` + `code`，对 WebAuthn 携带 `challenge` + `method=webauthn` + `credential`（浏览器 `PublicKeyCredential.toJSON()`）；只有第二因素校验成功后才调用 `securityManager.login`，因此密码正确但未完成第二因素不会产生任何会话。
+- 需要二次验证的用户使用 `isService=1` 等非页面密码登录时，在密码校验前直接拒绝，不能以 API 方式跳过 TOTP/短信/WebAuthn；未开启且非强制的用户不受影响。
 - 扫码登录保持现状：手机端已认证会话确认二维码后授权 PC，PC 端不再追加 TOTP。
 - service 回跳地址只使用 challenge 中保存的服务端值，不接受 MFA 表单再次提交的 `service`。
 
 ### 11.2 方式选择与可用性
 
-- 部署配置用逗号分隔的 `methods` 声明允许方式，v1 支持 `totp`、`sms`；对应 `MfaMethod` 枚举，方式解析只在 `MfaMethod` 完成。
+- 部署配置用逗号分隔的 `methods` 声明允许方式，支持 `totp`、`sms`、`webauthn`；对应 `MfaMethod` 枚举，方式解析只在 `MfaMethod` 完成。
 - TOTP 在系统能力允许时可自助绑定；用户从头像菜单进入 `/portal/user/mfa`，展示 `otpauth://` 二维码，输入正确 6 位码后才落库，并将 `usr_users.mfa_enabled` 置为 true。
 - 只配置 `sms` 时，用户可在同一页面点击“使用短信验证码开启”，只把 `usr_users.mfa_enabled` 置为 true；每次登录使用短信验证码，不落绑定凭证。
 - 短信还要求应用配置了 `SmsSender` 且用户在 `usr_users.mobile` 有有效手机号；两者缺一不展示短信方式。
+- WebAuthn 只作为登录第二因素，不做免密码 Passkey。用户可在自助页添加多个安全密钥/指纹，凭证保存在 `se_user_mfa_web_authn_credentials`；登录时使用断言验证，并按认证器签名计数器防重放。
+- WebAuthn 的 `rpId` 取 `base` 的域名，`origin` 取 `https://<域名>`；`base` 必须是 https、真实域名、无端口，且 `cas`、`portal` 必须同源。否则该方式被忽略，管理后台展示忽略原因。
 - 一个可用方式都没有时 fail closed：不建会话，回登录页提示联系管理员。
 
 ### 11.3 TOTP 与密钥
@@ -320,19 +322,30 @@ GET /api/platform/login/settings/captcha?format=json
 - 6 位安全随机数字，300 秒有效；同一 challenge 60 秒内不可重发、最多发送 3 次、最多校验 3 次，验证成功即单次消费。
 - 只存基于 `casSetting.key` 的 HMAC-SHA256，不落明文、不写日志；页面只展示掩码手机号，前端提交的新手机号被忽略。
 
-### 11.5 配置与恢复
+### 11.5 WebAuthn 边界
+
+- 使用 WebAuthn4J 完成注册和断言校验；验证用户存在、用户验证标志、挑战、origin、rpId 与签名，认证成功后更新签名计数器。
+- 注册参数要求 `userVerification=required`、`residentKey=discouraged`，签名算法支持 ES256、RS256、EdDSA。
+- WebAuthn 需要浏览器支持 `PublicKeyCredential`；手机/电脑的指纹、面容或外接安全密钥均可作为认证器。手机端应使用系统浏览器（Safari/Chrome），微信等内置 WebView 可能不支持。HTTPS 是浏览器的硬要求。
+- 自助绑定页在页面加载时预取注册参数，点击时直接调用 `navigator.credentials.create`，以满足 iOS Safari 对用户手势的要求。
+- 绑定凭证只保存凭证 ID、attestation object（含公钥）、计数器、传输方式和 AAGUID，不保存私钥；私钥始终留在认证器内。
+- 浏览器 `toJSON()` 不可用时，页面会退化为手工组装标准的 `rawId`/`response` JSON。
+- 管理员重置会同时删除 TOTP 和全部 WebAuthn 凭证，并关闭用户偏好。
+
+### 11.6 配置与恢复
 
 - 能力开关、强制开关、允许方式和签发者只在部署配置文件的 `config/login/mfa` 节点中声明，管理后台不提供策略保存。
 - `/portal/admin/user/password-config` 的“二次验证能力”标签进入 `/portal/admin/security/mfa-config/status`，展示系统是否提供能力、是否强制以及允许方式；策略不在后台修改。
 - 短信方式在配置中允许后，仍要求应用已配置 `SmsSender` 且用户有有效手机号；任一条件不满足时登录页不展示短信选项。
-- 用户自助页展示当前状态、绑定时间和登录可用方式，支持 TOTP 绑定、短信开启、重新绑定和关闭；开启和关闭操作记录审计日志。`required="true"` 时只允许绑定/重新绑定，不允许关闭。
+- 用户自助页展示当前状态、绑定时间和登录可用方式，支持 TOTP 绑定、短信开启、WebAuthn 绑定/追加、重新绑定和关闭；开启、关闭和 WebAuthn 绑定操作记录审计日志。`required="true"` 时只允许绑定/重新绑定，不允许关闭。
 - 用户修改页在用户主动开启或已有绑定记录时显示“二次验证”标签，展示状态、验证方式和绑定时间，并允许管理员解除该用户的全部二次验证绑定和主动开启状态；操作记录审计日志（操作者、目标用户、时间），审计不含密钥。
-- 丢失验证器时：若能力允许短信且用户有手机号，可改用短信验证；否则由管理员解除绑定，用户登录后自助重新扫码。
+- 丢失验证器或安全密钥时：若能力允许短信且用户有手机号，可改用短信验证；否则由管理员解除绑定，用户登录后自助重新扫码或重新绑定安全密钥。
 - 单 root 场景也可按部署文档直接清理数据库绑定后重新绑定。
 - 4.20.25 迁移新增 `usr_users.mfa_enabled`，并根据已有 `se_user_mfa_credentials` 回填为 true，避免升级后已绑定 TOTP 的用户失去二次验证。
+- 4.20.26 迁移新增 `se_user_mfa_web_authn_credentials`，保存 WebAuthn 凭证；它与 TOTP 凭证表分离。
 
-### 11.6 错误与失败计数
+### 11.7 错误与失败计数
 
-- TOTP/短信错误复用 `LoginRetryService` 的 15 分钟失败计数，并计入 challenge 自身的失败次数；达到上限后 challenge 作废，回登录页重新输入密码。
+- TOTP/短信/WebAuthn 错误复用 `LoginRetryService` 的 15 分钟失败计数，并计入 challenge 自身的失败次数；达到上限后 challenge 作废，回登录页重新输入密码。
 - challenge 只存缓存（默认 Redis，未配置 Redis 时退化为进程内），EMS 默认 TTL 600 秒，可用 `login.mfa.challengeTtlSeconds` 调整；成功、取消、超限即消费。
 - 建会话使用 EMS 内部的受信 token，避免 `PreauthToken` 把 `credentialReadOnly` 固定为 true，保留密码强度/过期跳转语义。

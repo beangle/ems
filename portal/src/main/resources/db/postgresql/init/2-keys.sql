@@ -76,6 +76,8 @@ alter table ems.se_session_configs add constraint idx_session_config unique (dom
 alter table ems.se_session_configs add constraint pk_pp3vns65x9utg2vwtogp2cao8 primary key (id);
 alter table ems.se_user_mfa_credentials add constraint idx_user_mfa_credential unique (user_id,"method");
 alter table ems.se_user_mfa_credentials add constraint pk_kary98wl7hwkh09n6jhiifhwy primary key (id);
+alter table ems.se_user_mfa_web_authn_credentials add constraint idx_user_webauthn_credential unique (user_id,credential_id);
+alter table ems.se_user_mfa_web_authn_credentials add constraint pk_user_webauthn_credential primary key (id);
 alter table ems.usr_avatars add constraint pk_evhoecg5aoxqjlhw3emfuevip primary key (id);
 alter table ems.usr_categories add constraint idx_user_category unique (org_id,name);
 alter table ems.usr_categories add constraint pk_j6l4jh94s3ga3ncv15fg7kjl4 primary key (id);

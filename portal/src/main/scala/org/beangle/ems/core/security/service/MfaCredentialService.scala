@@ -19,13 +19,15 @@ package org.beangle.ems.core.security.service
 
 import org.beangle.commons.codec.binary.Base32
 import org.beangle.data.dao.EntityDao
-import org.beangle.ems.core.security.model.UserMfaCredential
+import org.beangle.ems.core.security.model.{UserMfaCredential, UserMfaWebAuthnCredential}
 import org.beangle.ems.core.user.service.UserService
-import org.beangle.ids.mfa.{MfaCredentialStore, MfaMethod}
+import org.beangle.ids.mfa.{MfaCredentialStore, MfaMethod, MfaWebAuthnCredential, MfaWebAuthnCredentialStore}
 import org.beangle.security.mfa.MfaSecretCipher
 import scala.compiletime.uninitialized
 
 import java.time.Instant
+import java.util.Base64
+import scala.util.control.NonFatal
 
 /** 管理页面展示用的二次验证绑定信息，不包含密钥。 */
 final case class MfaBindingInfo(method: String, label: String, confirmedAt: Instant)
@@ -35,16 +37,25 @@ trait MfaPreferenceStore {
   def isEnabled(username: String): Boolean
 }
 
-/** TOTP 凭证的绑定、读取与管理员重置。 */
-class MfaCredentialService extends MfaCredentialStore, MfaPreferenceStore {
+/** 二次验证凭证的绑定、读取与管理员重置。 */
+class MfaCredentialService extends MfaCredentialStore, MfaPreferenceStore, MfaWebAuthnCredentialStore {
 
   var entityDao: EntityDao = uninitialized
   var userService: UserService = uninitialized
   var cipher: MfaSecretCipher = uninitialized
 
+  private val base64UrlEncoder = Base64.getUrlEncoder.withoutPadding
+  private val base64UrlDecoder = Base64.getUrlDecoder
+
   private def credentialsOf(username: String): Seq[UserMfaCredential] = {
     userService.get(username).toSeq.flatMap { user =>
       entityDao.findBy(classOf[UserMfaCredential], "user" -> user)
+    }
+  }
+
+  private def webAuthnEntitiesOf(username: String): Seq[UserMfaWebAuthnCredential] = {
+    userService.get(username).toSeq.flatMap { user =>
+      entityDao.findBy(classOf[UserMfaWebAuthnCredential], "user" -> user)
     }
   }
 
@@ -54,10 +65,15 @@ class MfaCredentialService extends MfaCredentialStore, MfaPreferenceStore {
 
   /** 用户全部已确认的二次验证绑定；按方式排序，供用户管理页面展示。 */
   def bindings(username: String): Seq[MfaBindingInfo] = {
-    credentialsOf(username).map { credential =>
+    val totpBindings = credentialsOf(username).map { credential =>
       val label = MfaMethod.of(credential.method).map(_.label).getOrElse(credential.method)
       MfaBindingInfo(credential.method, label, credential.confirmedAt)
-    }.sortBy(_.method)
+    }
+    val webAuthnBindings = webAuthnEntitiesOf(username).map { credential =>
+      val name = Option(credential.name).filter(_.nonEmpty).getOrElse("安全密钥")
+      MfaBindingInfo(MfaMethod.Webauthn.text, s"${MfaMethod.Webauthn.label}（$name）", credential.confirmedAt)
+    }
+    (totpBindings ++ webAuthnBindings).sortBy(binding => (binding.method, binding.confirmedAt))
   }
 
   override def hasTotp(username: String): Boolean = find(username).nonEmpty
@@ -112,6 +128,69 @@ class MfaCredentialService extends MfaCredentialStore, MfaPreferenceStore {
     }
   }
 
+  override def hasWebAuthn(username: String): Boolean = webAuthnCredentials(username).nonEmpty
+
+  override def webAuthnCredentials(username: String): Seq[MfaWebAuthnCredential] = {
+    webAuthnEntitiesOf(username).flatMap { credential =>
+      for {
+        credentialId <- decode(credential.credentialId)
+        attestationObject <- decode(credential.attestationObject)
+      } yield MfaWebAuthnCredential(
+        credentialId,
+        attestationObject,
+        credential.counter,
+        credential.transports.toSeq.flatMap(_.split(",").toSeq.map(_.trim).filter(_.nonEmpty)),
+        credential.aaguid.getOrElse(""),
+        Option(credential.name).getOrElse("安全密钥"))
+    }
+  }
+
+  override def bindWebAuthn(username: String, credential: MfaWebAuthnCredential): Boolean = {
+    userService.get(username) match {
+      case None => false
+      case Some(user) =>
+        val credentialId = encode(credential.credentialId)
+        val entity = entityDao.findBy(classOf[UserMfaWebAuthnCredential],
+          "user" -> user, "credentialId" -> credentialId).headOption.getOrElse {
+          val created = new UserMfaWebAuthnCredential
+          created.user = user
+          created.credentialId = credentialId
+          created
+        }
+        entity.attestationObject = encode(credential.attestationObject)
+        entity.counter = credential.counter
+        entity.transports = Option(credential.transports).filter(_.nonEmpty).map(_.mkString(","))
+        entity.aaguid = Option(credential.aaguid).filter(_.nonEmpty)
+        entity.name = Option(credential.name).filter(_.nonEmpty).getOrElse("安全密钥")
+        entity.confirmedAt = Instant.now
+        entity.lastUsedAt = None
+        if !user.mfaEnabled then {
+          user.mfaEnabled = true
+          entityDao.saveOrUpdate(user)
+        }
+        entityDao.saveOrUpdate(entity)
+        true
+    }
+  }
+
+  override def updateWebAuthnCounter(username: String, credentialId: Array[Byte], counter: Long,
+                                     usedAt: Instant): Boolean = {
+    userService.get(username) match {
+      case None => false
+      case Some(user) =>
+        val encodedId = encode(credentialId)
+        entityDao.findBy(classOf[UserMfaWebAuthnCredential],
+          "user" -> user, "credentialId" -> encodedId).headOption match {
+          case None => false
+          case Some(credential) =>
+            credential.counter = math.max(credential.counter, counter)
+            credential.lastUsedAt = Some(usedAt)
+            entityDao.saveOrUpdate(credential)
+            true
+        }
+    }
+  }
+
   /** 管理员重置：删除目标用户的全部二次验证凭证并关闭用户偏好，返回是否有变化。 */
   def reset(username: String): Boolean = {
     var changed = false
@@ -123,10 +202,20 @@ class MfaCredentialService extends MfaCredentialStore, MfaPreferenceStore {
       }
     }
     val credentials = credentialsOf(username)
-    if (credentials.nonEmpty) {
-      entityDao.remove(credentials)
+    val webAuthnCredentials = webAuthnEntitiesOf(username)
+    if (credentials.nonEmpty || webAuthnCredentials.nonEmpty) {
+      entityDao.remove(credentials ++ webAuthnCredentials)
       changed = true
     }
     changed
+  }
+
+  private def encode(value: Array[Byte]): String = base64UrlEncoder.encodeToString(value)
+
+  private def decode(value: String): Option[Array[Byte]] = {
+    try Some(base64UrlDecoder.decode(value))
+    catch {
+      case NonFatal(_) => None
+    }
   }
 }

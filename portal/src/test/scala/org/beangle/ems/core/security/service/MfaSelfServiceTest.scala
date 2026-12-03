@@ -18,19 +18,25 @@
 package org.beangle.ems.core.security.service
 
 import org.beangle.commons.codec.binary.Base32
-import org.beangle.ids.mfa.{MfaMethod, MfaPolicyProvider, MfaQrCodeRenderer, MfaSmsChallengeService}
+import org.beangle.ids.mfa.{MfaMethod, MfaPolicyProvider, MfaQrCodeRenderer, MfaSmsChallengeService,
+  MfaWebAuthnAuthentication, MfaWebAuthnCredential, MfaWebAuthnService, MfaWebAuthnSetting}
 import org.beangle.security.mfa.{MfaSecretCipher, TotpSecretGenerator, TotpService}
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
+import java.time.Instant
+
 class MfaSelfServiceTest extends AnyFunSuite, Matchers {
 
   private class FakePolicy(capabilityEnabled: Boolean, enabledMethods: Set[MfaMethod],
-                           policyRequired: Boolean = false) extends MfaPolicyProvider, EmsMfaPolicy {
+                           policyRequired: Boolean = false,
+                           webAuthnSetting: Option[MfaWebAuthnSetting] = None)
+    extends MfaPolicyProvider, EmsMfaPolicy {
     override def enabled: Boolean = capabilityEnabled
     override def methods: Set[MfaMethod] = enabledMethods
     override def issuer: String = "Test Issuer"
     override def required: Boolean = policyRequired
+    override def webauthn: Option[MfaWebAuthnSetting] = webAuthnSetting
   }
 
   private class FakeCredentials extends MfaCredentialService {
@@ -38,9 +44,12 @@ class MfaSelfServiceTest extends AnyFunSuite, Matchers {
     var preferenceEnabled = false
     var secret: Option[Array[Byte]] = None
     var visibleBindings: Seq[MfaBindingInfo] = Seq.empty
+    var webAuthnCredential: Option[MfaWebAuthnCredential] = None
 
     override def bindings(username: String): Seq[MfaBindingInfo] = visibleBindings
     override def hasTotp(username: String): Boolean = bound
+    override def hasWebAuthn(username: String): Boolean = webAuthnCredential.nonEmpty
+    override def webAuthnCredentials(username: String): Seq[MfaWebAuthnCredential] = webAuthnCredential.toSeq
     override def isEnabled(username: String): Boolean = preferenceEnabled
     override def setEnabled(username: String, enabled: Boolean): Boolean = {
       preferenceEnabled = enabled
@@ -52,12 +61,44 @@ class MfaSelfServiceTest extends AnyFunSuite, Matchers {
       secret = Some(raw)
       true
     }
+    override def bindWebAuthn(username: String, credential: MfaWebAuthnCredential): Boolean = {
+      webAuthnCredential = Some(credential)
+      preferenceEnabled = true
+      true
+    }
+    override def updateWebAuthnCounter(username: String, credentialId: Array[Byte], counter: Long,
+                                       usedAt: Instant): Boolean = true
     override def reset(username: String): Boolean = {
-      val removed = bound || preferenceEnabled
+      val removed = bound || preferenceEnabled || webAuthnCredential.nonEmpty
       bound = false
       preferenceEnabled = false
       secret = None
+      webAuthnCredential = None
       removed
+    }
+  }
+
+  private class FakeWebAuthn extends MfaWebAuthnService {
+    var registeredName: String = ""
+
+    override def registrationOptions(username: String, displayName: String, rpName: String,
+                                     setting: MfaWebAuthnSetting, challenge: String,
+                                     exclude: Seq[MfaWebAuthnCredential]): String = """{"challenge":"test"}"""
+
+    override def authenticationOptions(username: String, setting: MfaWebAuthnSetting, challenge: String,
+                                       credentials: Seq[MfaWebAuthnCredential]): String = """{"challenge":"test"}"""
+
+    override def verifyRegistration(username: String, credentialName: String, responseJson: String,
+                                    setting: MfaWebAuthnSetting, challenge: String): Either[String, MfaWebAuthnCredential] = {
+      registeredName = credentialName
+      Right(MfaWebAuthnCredential(Array[Byte](1, 2, 3), Array[Byte](4, 5, 6), 0,
+        Seq("internal"), "aaguid", credentialName))
+    }
+
+    override def verifyAuthentication(username: String, responseJson: String, setting: MfaWebAuthnSetting,
+                                      challenge: String,
+                                      credentials: Seq[MfaWebAuthnCredential]): Either[String, MfaWebAuthnAuthentication] = {
+      Left("not used")
     }
   }
 
@@ -67,12 +108,15 @@ class MfaSelfServiceTest extends AnyFunSuite, Matchers {
   }
 
   private class Fixture(enabled: Boolean, methods: Set[MfaMethod],
-                        required: Boolean = false, smsAvailable: Boolean = false) {
+                        required: Boolean = false, smsAvailable: Boolean = false,
+                        webAuthn: Boolean = false) {
     val credentials = new FakeCredentials
     val totpService = new TotpService
     totpService.replayCache = TotpService.inMemory()
+    val fakeWebAuthn = new FakeWebAuthn
     val service = new MfaSelfService
-    service.policyProvider = new FakePolicy(enabled, methods, required)
+    val setting = if webAuthn then Some(MfaWebAuthnSetting("https://ems.example.edu.cn", "ems.example.edu.cn")) else None
+    service.policyProvider = new FakePolicy(enabled, methods, required, setting)
     service.credentialService = credentials
     service.smsChallengeService = new MfaSmsChallengeService("unit-test-self-service") {
       override def available(username: String): Boolean = smsAvailable
@@ -81,6 +125,7 @@ class MfaSelfServiceTest extends AnyFunSuite, Matchers {
     service.secretGenerator = new TotpSecretGenerator
     service.totpService = totpService
     service.qrRenderer = new FakeQr
+    if webAuthn then service.webAuthnService = fakeWebAuthn
   }
 
   test("setup and confirm bind a totp credential") {
@@ -147,5 +192,31 @@ class MfaSelfServiceTest extends AnyFunSuite, Matchers {
 
     f.service.enableBySms("alice") should be(Left("当前账户没有可用的短信二次验证方式"))
     f.credentials.preferenceEnabled should be(false)
+  }
+
+  test("webauthn options and confirm bind a named credential") {
+    val f = new Fixture(true, Set(MfaMethod.Webauthn), webAuthn = true)
+
+    val setup = f.service.webauthnRegisterOptions("alice").toOption.get
+    setup.optionsJson should include("challenge")
+
+    f.service.confirmWebAuthn("alice", setup.pendingToken, """{"id":"test"}""", "我的指纹") should be(Right(()))
+    f.credentials.webAuthnCredential.map(_.name) should be(Some("我的指纹"))
+    f.credentials.preferenceEnabled should be(true)
+  }
+
+  test("webauthn pending token is bound to the current user") {
+    val f = new Fixture(true, Set(MfaMethod.Webauthn), webAuthn = true)
+    val setup = f.service.webauthnRegisterOptions("alice").toOption.get
+
+    f.service.confirmWebAuthn("bob", setup.pendingToken, """{"id":"test"}""", "my key") should be(
+      Left("绑定信息已失效，请重新开始"))
+  }
+
+  test("webauthn needs both policy setting and service") {
+    val f = new Fixture(true, Set(MfaMethod.Webauthn), webAuthn = false)
+
+    f.service.webauthnEnabled should be(false)
+    f.service.webauthnRegisterOptions("alice") should be(Left("系统当前未开通安全密钥二次验证"))
   }
 }
