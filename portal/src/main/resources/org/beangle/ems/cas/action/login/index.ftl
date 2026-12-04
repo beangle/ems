@@ -748,6 +748,7 @@
 [#if Parameters['sid_name']??]
   [#assign altSid = "&sid_name=" + (Parameters['sid_name']?url('UTF-8'))]
 [/#if]
+[#assign unifiedAuthPassword = (setting.remoteLoginUrl?? && setting.passwordReadOnly)]
 <main class="auth-card">
   <section class="brand-panel" aria-label="组织与系统信息">
     <div class="org-badge">
@@ -805,8 +806,8 @@
           </svg>
           <input name="password_text" id="password_text" tabindex="2" autocomplete="current-password"
                  class="field-input"
-                 placeholder="[#if setting.passwordReadOnly && setting.remoteLogoutUrl??]机构认证密码[#else]密码[/#if]"
-                 type="password" value="" aria-label="密码"/>
+                 placeholder="[#if unifiedAuthPassword]统一身份认证密码[#else]密码[/#if]"
+                 type="password" value="" aria-label="[#if unifiedAuthPassword]统一身份认证密码[#else]密码[/#if]"/>
           <input name="password" type="hidden"/>
         </div>
       </div>
