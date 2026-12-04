@@ -49,6 +49,7 @@
     body {
       margin: 0;
       min-height: 100vh;
+      min-height: 100svh;
       display: grid;
       place-items: center;
       padding: 34px 20px;
@@ -332,18 +333,41 @@
     }
 
     .form-message {
-      min-height: 0;
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      z-index: 20;
+      display: none;
+      width: max-content;
+      max-width: min(420px, calc(100vw - 40px));
       margin: 0;
+      padding: 10px 16px;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 14px 36px rgba(24, 38, 84, 0.2);
       color: #b42318;
       font-size: 13px;
+      line-height: 1.4;
+      text-align: center;
+      pointer-events: none;
+      transform: translateX(-50%);
     }
 
     .form-message:not(:empty) {
-      margin-bottom: 16px;
-      padding: 10px 12px;
-      border: 1px solid #fecaca;
-      border-radius: 11px;
-      background: #fff5f5;
+      display: block;
+      animation: form-message-in 0.16s ease both;
+    }
+
+    @keyframes form-message-in {
+      from {
+        opacity: 0;
+        transform: translate(-50%, -6px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
     }
 
     .field {
@@ -555,6 +579,7 @@
 
     @media (max-width: 900px) {
       body {
+        place-items: start center;
         padding: 24px 16px;
       }
 

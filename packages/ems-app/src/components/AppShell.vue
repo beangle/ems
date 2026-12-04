@@ -110,6 +110,7 @@ import type { AppShellMenuItem, AppShellProfile } from './app-shell'
 import AppShellFullscreenToggle from './AppShellFullscreenToggle.vue'
 import AppShellLocaleToggle from './AppShellLocaleToggle.vue'
 import AppShellThemeToggle from './AppShellThemeToggle.vue'
+import '@beangle/bui-vue/styles/side-nav.css'
 import '../styles/app-shell.css'
 
 const props = withDefaults(

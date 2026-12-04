@@ -303,27 +303,47 @@
   background: transparent;
   border-top: 1px solid #dee2e6;
   overflow: visible;
-  /* flex 排版：模板里的 float-sm-start/end（旧名 float-sm-left/right）仅在 ≥576px 生效，
-   * <576px 时两个按钮会退化为块级上下堆叠；改用 flex 后宽窄屏均并排 */
+}
+
+.main-header .user-footer-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 0.5rem;
+  flex-wrap: nowrap;
+  width: 100%;
 }
 
-.main-header .user-footer :is(.float-sm-left, .float-sm-right, .float-sm-start, .float-sm-end) {
-  float: none;
-}
-
-.main-header .user-footer .btn {
+.main-header .user-footer-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.35rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--bs-secondary-color, #6c757d);
   font-size: var(--ems-header-nav-font-size);
+  font-weight: 400;
   line-height: 1.5;
-  padding: 0.25rem 0.5rem;
+  text-decoration: none;
   white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.main-header .user-footer .btn-default {
-  color: #6c757d;
+.main-header .user-footer-action:visited {
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.main-header .user-footer-action:hover,
+.main-header .user-footer-action:focus-visible {
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--bs-body-color, #334155);
+  text-decoration: none;
+}
+
+.main-header .user-footer-action:active {
+  background: rgba(15, 23, 42, 0.1);
 }
 
 .btn.btn-flat {

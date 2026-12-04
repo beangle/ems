@@ -69,6 +69,22 @@ class LoginSettingServiceTest extends AnyFunSuite, Matchers {
     result.mfaRequired should be(true)
   }
 
+  test("remote login without login switch is remote only") {
+    val setting = new CasSetting
+    setting.remoteLoginUrl = Some("https://id.example.org/cas/login")
+    setting.displayLoginSwitch = false
+
+    service(setting, mfaEnabled = false, Set.empty).remoteOnly should be(true)
+  }
+
+  test("remote login with login switch is not remote only") {
+    val setting = new CasSetting
+    setting.remoteLoginUrl = Some("https://id.example.org/cas/login")
+    setting.displayLoginSwitch = true
+
+    service(setting, mfaEnabled = false, Set.empty).remoteOnly should be(false)
+  }
+
   private def service(setting: CasSetting, mfaEnabled: Boolean, mfaMethods: Set[MfaMethod],
                       mfaRequired: Boolean = false): LoginSettingService = {
     val domain = new Domain

@@ -238,8 +238,8 @@ GET /api/platform/login/settings/captcha?format=json
 
 `required` 区分两种模式：
 
-- `required="false"`（默认）：系统只提供能力，用户通过头像菜单的“二次验证”自行开启；用户意愿保存在 `usr_users.mfa_enabled`，TOTP 绑定成功或短信开启成功后置为 true。
-- `required="true"`：所有用户登录都必须完成二次验证，不再读取用户偏好；未绑定 TOTP 的用户在登录页直接扫码绑定，短信可用且用户有手机号时也可改用短信，配置了 WebAuthn 时还可在登录页直接绑定安全密钥/指纹。用户自助页不能关闭。
+- `required="false"`（默认）：系统只提供能力，用户通过头像菜单的“设置”自行开启；用户意愿保存在 `usr_users.mfa_enabled`，TOTP 绑定成功或短信开启成功后置为 true。
+- `required="true"`：所有用户登录都必须完成二次验证，不再读取用户偏好。账户没有任何可用二次因素时，登录页提供首次 TOTP/WebAuthn 绑定；账户已有任一可用因素（TOTP、短信或 WebAuthn）后，登录页只允许验证该因素，新增设备必须登录后在自助页添加。用户自助页不能关闭。
 
 `required="true"` 必须同时 `enabled="true"`，否则启动阶段报配置错误。短信没有绑定物，因此不能再用“是否存在 TOTP 凭证”代替用户意愿，统一以 `usr_users.mfa_enabled` 判断。
 验证器 App 中显示的签发者固定取业务系统标题，不单独配置。
@@ -293,7 +293,7 @@ GET /api/platform/login/settings/captcha?format=json
 ### 11.1 登录流程
 
 - 本地页面用户名/密码登录由 ids 的 `LoginAction` 承接；EMS 绑定 `MfaAuthenticationService`、`MfaPolicyProvider` 等实现并提供 `mfa.ftl`。系统已提供能力且（`required="true"` 或该用户 `mfa_enabled=true`）时，密码通过后才**不立即建会话**，而是重定向到 GET `/cas/login/mfa?challenge=...`，刷新页面不会丢失 challenge。
-- 非强制模式下，未开启二次验证的用户按普通密码登录，不会被要求二次验证；用户可在登录后的头像菜单进入“二次验证”自助开启。
+- 非强制模式下，未开启二次验证的用户按普通密码登录，不会被要求二次验证；用户可在登录后的头像菜单进入“设置”自助开启。
 - 第二次请求对 TOTP/短信携带 `challenge` + `method` + `code`，对 WebAuthn 携带 `challenge` + `method=webauthn` + `credential`（浏览器 `PublicKeyCredential.toJSON()`）；只有第二因素校验成功后才调用 `securityManager.login`，因此密码正确但未完成第二因素不会产生任何会话。
 - 需要二次验证的用户使用 `isService=1` 等非页面密码登录时，在密码校验前直接拒绝，不能以 API 方式跳过 TOTP/短信/WebAuthn；未开启且非强制的用户不受影响。
 - 扫码登录保持现状：手机端已认证会话确认二维码后授权 PC，PC 端不再追加 TOTP。
@@ -302,7 +302,7 @@ GET /api/platform/login/settings/captcha?format=json
 ### 11.2 方式选择与可用性
 
 - 部署配置用逗号分隔的 `methods` 声明允许方式，支持 `totp`、`sms`、`webauthn`；对应 `MfaMethod` 枚举，方式解析只在 `MfaMethod` 完成。
-- TOTP 在系统能力允许时可自助绑定；用户从头像菜单进入 `/portal/user/mfa`，展示 `otpauth://` 二维码，输入正确 6 位码后才落库，并将 `usr_users.mfa_enabled` 置为 true。
+- TOTP 在系统能力允许时可自助绑定；用户从头像菜单进入“设置”后打开 `/portal/user/profile`，展示 `otpauth://` 二维码，输入正确 6 位码后才落库，并将 `usr_users.mfa_enabled` 置为 true。
 - 只配置 `sms` 时，用户可在同一页面点击“使用短信验证码开启”，只把 `usr_users.mfa_enabled` 置为 true；每次登录使用短信验证码，不落绑定凭证。
 - 短信还要求应用配置了 `SmsSender` 且用户在 `usr_users.mobile` 有有效手机号；两者缺一不展示短信方式。
 - WebAuthn 只作为登录第二因素，不做免密码 Passkey。用户可在自助页添加多个安全密钥/指纹，凭证保存在 `se_user_mfa_web_authn_credentials`；登录时使用断言验证，并按认证器签名计数器防重放。
@@ -327,6 +327,7 @@ GET /api/platform/login/settings/captcha?format=json
 - 使用 WebAuthn4J 完成注册和断言校验；验证用户存在、用户验证标志、挑战、origin、rpId 与签名，认证成功后更新签名计数器。
 - 注册参数要求 `userVerification=required`、`residentKey=discouraged`，签名算法支持 ES256、RS256、EdDSA。
 - WebAuthn 需要浏览器支持 `PublicKeyCredential`；手机/电脑的指纹、面容或外接安全密钥均可作为认证器。手机端应使用系统浏览器（Safari/Chrome），微信等内置 WebView 可能不支持。HTTPS 是浏览器的硬要求。
+- 同一账户可绑定多个 WebAuthn 凭证。新增手机指纹时，先在手机上用 TOTP/短信等既有因素登录，再进入账户设置“为当前设备添加”；登录页不会用新增凭证替代已有二次因素。
 - 自助绑定页在页面加载时预取注册参数，点击时直接调用 `navigator.credentials.create`，以满足 iOS Safari 对用户手势的要求。
 - 绑定凭证只保存凭证 ID、attestation object（含公钥）、计数器、传输方式和 AAGUID，不保存私钥；私钥始终留在认证器内。
 - 浏览器 `toJSON()` 不可用时，页面会退化为手工组装标准的 `rawId`/`response` JSON。
@@ -341,8 +342,7 @@ GET /api/platform/login/settings/captcha?format=json
 - 用户修改页在用户主动开启或已有绑定记录时显示“二次验证”标签，展示状态、验证方式和绑定时间，并允许管理员解除该用户的全部二次验证绑定和主动开启状态；操作记录审计日志（操作者、目标用户、时间），审计不含密钥。
 - 丢失验证器或安全密钥时：若能力允许短信且用户有手机号，可改用短信验证；否则由管理员解除绑定，用户登录后自助重新扫码或重新绑定安全密钥。
 - 单 root 场景也可按部署文档直接清理数据库绑定后重新绑定。
-- 4.20.25 迁移新增 `usr_users.mfa_enabled`，并根据已有 `se_user_mfa_credentials` 回填为 true，避免升级后已绑定 TOTP 的用户失去二次验证。
-- 4.20.26 迁移新增 `se_user_mfa_web_authn_credentials`，保存 WebAuthn 凭证；它与 TOTP 凭证表分离。
+- 4.21.0 迁移新增 `usr_users.mfa_enabled`，并根据已有 `se_user_mfa_credentials` 回填为 true，避免升级后已绑定 TOTP 的用户失去二次验证；同时新增 `se_user_mfa_web_authn_credentials` 保存 WebAuthn 凭证，与 TOTP 凭证表分离。
 
 ### 11.7 错误与失败计数
 

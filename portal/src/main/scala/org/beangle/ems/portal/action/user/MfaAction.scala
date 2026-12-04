@@ -18,26 +18,82 @@
 package org.beangle.ems.portal.action.user
 
 import org.beangle.commons.json.JsonObject
+import org.beangle.data.dao.{EntityDao, OqlBuilder}
+import org.beangle.ems.app.Ems
 import org.beangle.ems.app.log.WebBusinessLogger
-import org.beangle.ems.core.security.service.{MfaBindingSetup, MfaSelfService}
+import org.beangle.ems.core.config.model.App
+import org.beangle.ems.core.config.service.DomainService
+import org.beangle.ems.core.security.model.{DataPermission, FuncPermission, FuncResource}
+import org.beangle.ems.core.security.service.{MfaBindingSetup, MfaSelfService, ProfileService}
+import org.beangle.ems.core.user.model.{Role, User}
+import org.beangle.ems.core.user.service.{DimensionService, UserService}
+import org.beangle.ems.cas.helper.LoginSettingService
+import org.beangle.ems.portal.helper.ProfileHelper
 import org.beangle.ids.mfa.MfaMethod
 import org.beangle.security.Securities
-import org.beangle.webmvc.annotation.{mapping, param}
+import org.beangle.webmvc.annotation.{action, mapping, param}
 import org.beangle.webmvc.support.ActionSupport
-import org.beangle.webmvc.view.View
+import org.beangle.webmvc.view.{Status, View}
+
+import scala.collection.mutable
 import scala.compiletime.uninitialized
 
-/** 当前用户管理自己的二次验证开关与动态验证码绑定。 */
+/** 当前用户查看账户资料、权限范围并管理自己的二次验证。 */
+@action("/user/profile")
 class MfaAction extends ActionSupport {
 
   var mfaSelfService: MfaSelfService = uninitialized
 
   var businessLogger: WebBusinessLogger = uninitialized
 
+  var entityDao: EntityDao = uninitialized
+
+  var userService: UserService = uninitialized
+
+  var domainService: DomainService = uninitialized
+
+  var profileService: ProfileService = uninitialized
+
+  var dimensionService: DimensionService = uninitialized
+
+  var loginSettingService: LoginSettingService = uninitialized
+
   @mapping("")
   def index(): View = {
     val username = Securities.user
     val bindings = mfaSelfService.bindings(username)
+    val maybeUser = userService.get(username)
+    if maybeUser.isEmpty then return Status.NotFound
+    val me = maybeUser.get
+    val domain = domainService.getDomain
+    val roles = userService.getRoles(me, domain, None)
+    val envs = dimensionService.getEnvs()
+    val roleEnvNames = roles.map { role =>
+      val envIds = role.envIdSet
+      val names = if envIds.isEmpty then Seq("全部场景") else envs.filter(env => envIds.contains(env.id)).map(_.name)
+      role.id.toString -> names
+    }.toMap
+    val funcResources = findFuncResources(roles)
+    val permissionsByApp = mutable.LinkedHashMap.empty[String, Seq[String]]
+    funcResources.foreach { resource =>
+      val key = appLabel(resource.app)
+      permissionsByApp.update(key, permissionsByApp.getOrElse(key, Seq.empty) :+ resource.title)
+    }
+    val profiles = profileService.getProfiles(username)
+    new ProfileHelper(entityDao, profileService, dimensionService).populateInfo(profiles, dimensionService.getAll())
+    val account = Securities.session.get.principal
+
+    put("user", me)
+    put("domain", domain)
+    put("avatarUrl", Ems.avatarUrl(username) + "?t=" + System.currentTimeMillis())
+    put("portalUrl", Ems.portal)
+    put("passwordChangeable", !account.credentialReadOnly && !loginSettingService.remoteOnly)
+    put("isRoot", userService.isRoot(me))
+    put("remoteLogin", account.remoteToken.isDefined)
+    put("roles", roles)
+    put("roleEnvNames", roleEnvNames)
+    put("permissionsByApp", permissionsByApp)
+    put("dataPermissions", findDataPermissions(domain, roles))
     put("capabilityEnabled", mfaSelfService.capabilityEnabled)
     put("required", mfaSelfService.required)
     put("totpEnabled", mfaSelfService.totpEnabled)
@@ -51,6 +107,35 @@ class MfaAction extends ActionSupport {
     put("webauthnEnabled", mfaSelfService.webauthnEnabled)
     put("webauthnBindings", bindings.filter(_.method == MfaMethod.Webauthn.text))
     forward()
+  }
+
+  private def findFuncResources(roles: Seq[Role]): Seq[FuncResource] = {
+    if roles.isEmpty then {
+      Seq.empty
+    } else {
+      val query = OqlBuilder.from[FuncResource](classOf[FuncPermission].getName, "fp")
+        .where("fp.role in (:roles)", roles)
+        .where("fp.resource.enabled=true")
+        .select("fp.resource")
+        .cacheable()
+      entityDao.search(query).distinct.sortBy { resource =>
+        (Option(resource.app.indexno).getOrElse(""), Option(resource.title).getOrElse(""))
+      }
+    }
+  }
+
+  private def findDataPermissions(domain: org.beangle.ems.core.config.model.Domain, roles: Seq[Role]): Seq[DataPermission] = {
+    val query = OqlBuilder.from(classOf[DataPermission], "dp")
+    query.where("dp.domain=:domain", domain)
+    if roles.isEmpty then query.where("dp.role is null")
+    else query.where("(dp.role is null or dp.role in (:roles))", roles)
+    query.orderBy("dp.resource.title, dp.beginAt desc")
+    entityDao.search(query)
+  }
+
+  private def appLabel(app: App): String = {
+    val title = Option(app.title).filter(_.nonEmpty).getOrElse(app.name)
+    s"$title (${app.name})"
   }
 
   @mapping(value = "bind", methods = "get")

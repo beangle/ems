@@ -22,7 +22,7 @@ import org.beangle.ems.core.config.model.EmbedMode
 import org.beangle.ems.core.log.model.AppLogEntry
 import org.beangle.ems.core.oa.model.{FlowStatus, NoticeStatus}
 import org.beangle.ems.core.security.model.SessionInfo
-import org.beangle.ems.core.security.service.{AppMenus, DomainMenus, GroupMenus}
+import org.beangle.ems.core.security.service.{AppMenus, DomainMenus, GroupMenus, MfaBindingInfo}
 
 /** org.beangle.ems.core.* 非 JPA 实体的 BeanMeta 注册器（随 portal 模块发布）。
  *
@@ -34,14 +34,15 @@ import org.beangle.ems.core.security.service.{AppMenus, DomainMenus, GroupMenus}
  * 固化进 idx，运行时命中索引后仅需 public 成员，无需 fullPolicy 的 declared 注册：
  *  - 菜单域 JSON 序列化 DTO：DomainMenus/GroupMenus/AppMenus（MenuWS 菜单接口）；
  *  - 非实体模板会话模型：SessionInfo（JDBC 存储）与 AppLogEntry（日志模型父类，
- *    具体子类 BusinessLog/ErrorLog 已在 jpa mapping 中）。
+ *    具体子类 BusinessLog/ErrorLog 已在 jpa mapping 中）；
+ *  - 二次验证自助页绑定信息：MfaBindingInfo。
  */
 class EmsCoreMetaRegistrar extends MetaRegistrar {
 
   override def registering(): Unit = {
     register(
       classOf[DomainMenus], classOf[GroupMenus], classOf[AppMenus],
-      classOf[SessionInfo], classOf[AppLogEntry])
+      classOf[SessionInfo], classOf[AppLogEntry], classOf[MfaBindingInfo])
 
     hints.registerEnum(classOf[EmbedMode])
     hints.registerEnum(classOf[FlowStatus])

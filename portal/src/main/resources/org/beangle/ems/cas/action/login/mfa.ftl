@@ -38,6 +38,7 @@
     body {
       margin: 0;
       min-height: 100vh;
+      min-height: 100svh;
       display: grid;
       place-items: center;
       padding: 32px 20px;
@@ -471,6 +472,7 @@
     @media (max-width: 780px) {
       body {
         display: block;
+        min-height: 100svh;
         padding: 22px 14px 30px;
       }
 
@@ -615,12 +617,12 @@
 
           [#list mfa.methods as m]
           <div class="method-panel" data-method-panel="${m.text?html}" [#if m?index != 0]hidden[/#if]>
-            [#if m.isWebAuthn]
+            [#if m.webAuthn]
             <div class="sms-summary" data-webauthn-options="${m.webAuthnOptionsJson?html}"
                  data-webauthn-registration="${m.webAuthnRegistration?c}">
               <strong>[#if m.webAuthnRegistration]绑定安全密钥[#else]使用指纹或安全密钥[/#if]</strong>
               [#if m.hasWebAuthn]
-              <p>点击下方按钮后，按浏览器提示确认指纹、面容或插入安全密钥。</p>
+              <p>[#if m.webAuthnRegistration]点击下方按钮后，按浏览器提示确认指纹、面容或插入安全密钥。[#else]这里只能使用已经绑定到当前设备的指纹或硬件安全密钥。更换设备时，请先用其他验证方式登录，并在账户设置中为新设备绑定。[/#if]</p>
               [#else]
               <p>当前无法发起安全密钥验证，请选择其他验证方式。</p>
               [/#if]
@@ -701,6 +703,21 @@
       clientError.hidden = !message;
     }
 
+    function webAuthnErrorMessage(error) {
+      switch (error && error.name) {
+        case "NotAllowedError":
+          return "此设备没有已绑定的安全密钥或指纹，或操作已取消/超时。请换用已绑定的设备，或先用其他验证方式登录后在此设备绑定指纹。";
+        case "SecurityError":
+          return "浏览器因 HTTPS 或域名配置拒绝了安全密钥操作，请检查部署地址。";
+        case "NotSupportedError":
+          return "当前浏览器或设备不支持这种安全密钥方式，请换用系统浏览器。";
+        case "ConstraintError":
+          return "当前认证器不满足指纹或用户验证要求。";
+        default:
+          return error && error.message ? error.message : "安全密钥验证失败，请重试。";
+      }
+    }
+
     function selectMethod(method) {
       document.querySelectorAll("[data-method-panel]").forEach(function (panel) {
         var active = panel.getAttribute("data-method-panel") === method;
@@ -779,12 +796,15 @@
     }
 
     function runWebAuthn(form) {
-      var panel = document.querySelector('[data-method-panel="webauthn"]');
+      var panel = document.querySelector('[data-method-panel="webauthn"] [data-webauthn-options]');
       if (!panel) throw new Error("当前页面没有安全密钥验证参数");
       var rawOptions = panel.getAttribute("data-webauthn-options") || "";
       if (!rawOptions) throw new Error("安全密钥验证参数不可用，请选择其他方式");
       if (!window.PublicKeyCredential || !navigator.credentials) {
         throw new Error("当前浏览器不支持安全密钥或指纹验证");
+      }
+      if (!window.isSecureContext) {
+        throw new Error("安全密钥只能在 HTTPS 页面中使用");
       }
       var registration = panel.getAttribute("data-webauthn-registration") === "true";
       var publicKey = prepareOptions(JSON.parse(rawOptions), registration);
@@ -805,8 +825,7 @@
         event.preventDefault();
         try {
           runWebAuthn(form).catch(function (error) {
-            var message = error && error.name === "NotAllowedError" ? "操作已取消或超时" : (error.message || "安全密钥验证失败");
-            showClientError(message);
+            showClientError(webAuthnErrorMessage(error));
           });
         } catch (error) {
           showClientError(error.message || "安全密钥验证失败");

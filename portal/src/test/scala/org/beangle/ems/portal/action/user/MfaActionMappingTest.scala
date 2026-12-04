@@ -31,33 +31,33 @@ class MfaActionMappingTest extends AnyFunSuite, Matchers {
     builder.build(new MfaAction, classOf[MfaAction], profile).mappings
   }
 
-  test("self-service mfa keeps its dedicated routes") {
+  test("account settings uses the user profile route") {
     val index = mappings("index")
-    index.url should endWith("/user/mfa")
+    index.url should endWith("/user/profile")
     index.httpMethods should contain("GET")
 
     val bind = mappings("bind")
-    bind.url should endWith("/user/mfa/bind")
+    bind.url should endWith("/user/profile/bind")
     bind.httpMethods should be(Set("GET"))
 
     val confirm = mappings("confirm")
-    confirm.url should endWith("/user/mfa/confirm")
+    confirm.url should endWith("/user/profile/confirm")
     confirm.httpMethods should be(Set("POST"))
 
     val disable = mappings("disable")
-    disable.url should endWith("/user/mfa/disable")
+    disable.url should endWith("/user/profile/disable")
     disable.httpMethods should be(Set("POST"))
 
     val enable = mappings("enable")
-    enable.url should endWith("/user/mfa/enable")
+    enable.url should endWith("/user/profile/enable")
     enable.httpMethods should be(Set("POST"))
 
     val webauthnOptions = mappings("webauthnOptions")
-    webauthnOptions.url should endWith("/user/mfa/webauthn/options")
+    webauthnOptions.url should endWith("/user/profile/webauthn/options")
     webauthnOptions.httpMethods should be(Set("POST"))
 
     val confirmWebAuthn = mappings("confirmWebAuthn")
-    confirmWebAuthn.url should endWith("/user/mfa/webauthn/confirm")
+    confirmWebAuthn.url should endWith("/user/profile/webauthn/confirm")
     confirmWebAuthn.httpMethods should be(Set("POST"))
   }
 }

@@ -100,7 +100,7 @@
 | registrar | 所在模块 | 对应包 | 注册内容 | 策略 |
 |---|---|---|---|---|
 | `EmsAppMetaRegistrar` | app（`org.beangle.ems.app.aot`） | `org.beangle.ems.app.*` | BeanMeta（18 类）：模板模型 `NavContext`/`App`/`Ems$`/`Ems$Org`/`Ems$Domain`/`Ems$Theme`；标签库 `EmsModels`/`AvatarTag`/`UserTag`；工作流 DTO `Flows$Flow/Activity/User/Group/Task/Process/Comment/Attachment/Payload`；枚举 `app.log.Level` | BeanMeta 入 idx；反射默认策略（public） |
-| `EmsCoreMetaRegistrar` | portal（`org.beangle.ems.core.aot`） | `org.beangle.ems.core.*` | BeanMeta（5 类）：菜单 DTO `DomainMenus`/`GroupMenus`/`AppMenus`、会话/日志模型 `SessionInfo`/`AppLogEntry`；`LogDbAppender`（`list()` 非宏绑定，不在 idx）与枚举 `EmbedMode`/`FlowStatus`/`NoticeStatus` 反射注册 | BeanMeta 入 idx；反射默认策略（public） |
+| `EmsCoreMetaRegistrar` | portal（`org.beangle.ems.core.aot`） | `org.beangle.ems.core.*` | BeanMeta（6 类）：菜单 DTO `DomainMenus`/`GroupMenus`/`AppMenus`、会话/日志模型 `SessionInfo`/`AppLogEntry`、二次验证绑定信息 `MfaBindingInfo`；`LogDbAppender`（`list()` 非宏绑定，不在 idx）与枚举 `EmbedMode`/`FlowStatus`/`NoticeStatus` 反射注册 | BeanMeta 入 idx；反射默认策略（public） |
 | `EmsPortalAotHints` | portal（`org.beangle.ems.portal.aot`） | `org.beangle.ems.portal.*` | portal 辅助类 `DomainSupport` | service |
 | security 库 `SecurityAotHints` | security（`org.beangle.security.aot`） | `org.beangle.security.*` | 账户/档案 `DefaultAccount`/`Profile`；枚举 `EventType`/`Scope`（随 beangle-security jar 发布） | default；枚举 enum |
 | `EmsInfraAotHints` | native | 第三方/基础设施 | caffeine jcache + jar 全量扫描；`RedisClientFactory` + Jedis/pool2；FreeMarker 支撑（`SinglePage`/`RequestFacade`/`ResponseFacade`/`HashAdapter$1$1$1`）；Hibernate 查询缓存序列化 + `java.time.Ser` + 基础序列化类型；资源 pattern（beanmeta.idx/jdbc keywords/jedis pom/typesafe 配置） | caffeine declared；jedis query-public；枚举 enum |

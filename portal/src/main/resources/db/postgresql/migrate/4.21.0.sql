@@ -1,3 +1,13 @@
+alter table ems.usr_users add column mfa_enabled boolean default false not null;
+
+update ems.usr_users u
+set mfa_enabled = true
+where exists (
+  select 1 from ems.se_user_mfa_credentials c where c.user_id = u.id
+);
+
+comment on column ems.usr_users.mfa_enabled is '用户是否主动开启二次验证';
+
 create table ems.se_user_mfa_web_authn_credentials (id bigint not null, aaguid varchar(50), attestation_object varchar(8000) not null, confirmed_at timestamptz not null, counter bigint default 0 not null, credential_id varchar(500) not null, last_used_at timestamptz, name varchar(100) not null, transports varchar(200), user_id bigint not null);
 
 alter table ems.se_user_mfa_web_authn_credentials add constraint idx_user_webauthn_credential unique (user_id,credential_id);

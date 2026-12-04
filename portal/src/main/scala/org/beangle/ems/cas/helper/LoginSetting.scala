@@ -39,6 +39,8 @@ class LoginSettingService {
   var setting: CasSetting = uninitialized
   var mfaPolicyProvider: MfaPolicyProvider = uninitialized
 
+  def remoteOnly: Boolean = setting.remoteLoginUrl.isDefined && !setting.displayLoginSwitch
+
   def get(isEn: Boolean): LoginSetting = {
     LoginSetting(
       brandingService.get(isEn),
