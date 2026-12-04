@@ -6,4 +6,4 @@ allowBuilds:
   esbuild: true
 
 minimumReleaseAgeExclude:
-  - '@beangle/bui-vue@0.0.5'
+  - '@beangle/bui-vue@0.0.5 || 0.0.6'

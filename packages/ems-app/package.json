@@ -1,6 +1,6 @@
 {
   "name": "@beangle/ems-app",
-  "version": "0.0.4-dev",
+  "version": "0.0.4",
   "description": "EMS guest-app integration layer: session and token, permissions, runtime config, Wujie micro-frontend integration, portal UI (locale / theme / font size) sync",
   "license": "GPL-3.0-or-later",
   "type": "module",
@@ -60,7 +60,7 @@
     }
   },
   "dependencies": {
-    "@beangle/bui-vue": "^0.0.5"
+    "@beangle/bui-vue": "^0.0.6"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.1",
