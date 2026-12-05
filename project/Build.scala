@@ -19,7 +19,7 @@ object EmsDepends {
   val beangle_template = "org.beangle.template" % "beangle-template" % "0.2.15"
   val beangle_transfer = "org.beangle.transfer" % "beangle-transfer" % "0.0.11"
   val beangle_webmvc = "org.beangle.webmvc" % "beangle-webmvc" % "0.15.6"
-  val webauthn4j_core = "com.webauthn4j" % "webauthn4j-core" % "0.28.6.RELEASE"
+  val webauthn4j_core = "com.webauthn4j" % "webauthn4j-core" % "0.32.1.RELEASE"
   val beangle_cron = "org.beangle.cron" % "beangle-cron" % "0.0.8"
   val sshd_core = "org.apache.sshd" % "sshd-core" % "2.20.1"
   // TOTP 绑定页的二维码渲染；仅 portal 使用
