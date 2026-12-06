@@ -90,7 +90,7 @@
       position: relative;
       z-index: 2;
       width: min(100%, 1000px);
-      min-height: 500px;
+      min-height: 550px;
       display: grid;
       grid-template-columns: minmax(0, 1.06fr) minmax(380px, 0.94fr);
       overflow: hidden;
