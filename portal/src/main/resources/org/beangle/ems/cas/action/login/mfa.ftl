@@ -689,6 +689,80 @@
     var clientError = document.getElementById("mfaClientError");
     var clientErrorText = document.getElementById("mfaClientErrorText");
     var submittingWebAuthn = false;
+    var webauthnPanel = document.querySelector('[data-method-panel="webauthn"]');
+
+    function transportName(item) {
+      return typeof item === "string" ? item : (item && (item.value || item.name)) || "";
+    }
+
+    function hasRoamingCredential() {
+      if (!webauthnPanel) return false;
+      try {
+        var raw = webauthnPanel.getAttribute("data-webauthn-options") || "";
+        var options = raw ? JSON.parse(raw) : null;
+        var descriptors = (options && (options.allowCredentials || options.excludeCredentials)) || [];
+        return descriptors.some(function (descriptor) {
+          return (descriptor.transports || []).some(function (transport) {
+            return ["usb", "nfc", "ble", "hybrid", "smart-card"].indexOf(transportName(transport)) >= 0;
+          });
+        });
+      } catch (ignore) {
+        return false;
+      }
+    }
+
+    function detectWebAuthnSupport() {
+      if (!window.PublicKeyCredential || !navigator.credentials || !window.isSecureContext) {
+        return Promise.resolve(false);
+      }
+      if (hasRoamingCredential()) return Promise.resolve(true);
+      if (PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+        return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () {
+          return false;
+        });
+      }
+      return Promise.resolve(false);
+    }
+
+    function disableSubmit() {
+      var submit = document.querySelector('form button[type="submit"]');
+      if (submit) submit.disabled = true;
+    }
+
+    function hideWebAuthnMethod() {
+      var message = window.isSecureContext
+        ? "当前浏览器不支持安全密钥验证，请改用 Chrome 或 Edge 打开。"
+        : "安全密钥只能在 HTTPS 页面中使用。";
+      var input = document.querySelector('input[name="method"][value="webauthn"]');
+      var label = input ? input.closest("label") : null;
+      if (label) {
+        label.hidden = true;
+        label.style.display = "none";
+      }
+      if (webauthnPanel) webauthnPanel.hidden = true;
+      if (!input) return;
+      if (input.type === "hidden") {
+        showClientError(message);
+        disableSubmit();
+        return;
+      }
+      input.disabled = true;
+      if (!input.checked) return;
+      var next = Array.prototype.filter.call(
+        document.querySelectorAll('input[name="method"][type="radio"]'),
+        function (item) { return !item.disabled; })[0];
+      if (next) {
+        next.checked = true;
+        selectMethod(next.value);
+      } else {
+        showClientError(message);
+        disableSubmit();
+      }
+    }
+
+    detectWebAuthnSupport().then(function (supported) {
+      if (!supported) hideWebAuthnMethod();
+    });
 
     function selectedMethod() {
       var checked = document.querySelector('input[name="method"]:checked');
@@ -705,6 +779,8 @@
 
     function webAuthnErrorMessage(error) {
       switch (error && error.name) {
+        case "NotReadableError":
+          return "系统凭据管理器未能提供指纹或安全密钥。请确认设备已设置锁屏/指纹，更新浏览器和系统组件后重启重试，或改用其他浏览器。";
         case "NotAllowedError":
           return "此设备没有已绑定的安全密钥或指纹，或操作已取消/超时。请换用已绑定的设备，或先用其他验证方式登录后在此设备绑定指纹。";
         case "SecurityError":
@@ -714,7 +790,8 @@
         case "ConstraintError":
           return "当前认证器不满足指纹或用户验证要求。";
         default:
-          return error && error.message ? error.message : "安全密钥验证失败，请重试。";
+          return "浏览器与系统凭据管理器通信失败（" + ((error && error.name) || "未知错误")
+            + "），请更新浏览器或系统后重试，或换用其他浏览器。";
       }
     }
 
@@ -825,9 +902,11 @@
         event.preventDefault();
         try {
           runWebAuthn(form).catch(function (error) {
+            if (window.console && console.warn) console.warn("[WebAuthn]", error && error.name, error && error.message);
             showClientError(webAuthnErrorMessage(error));
           });
         } catch (error) {
+          if (window.console && console.warn) console.warn("[WebAuthn]", error && error.name, error && error.message);
           showClientError(error.message || "安全密钥验证失败");
         }
       });

@@ -587,6 +587,7 @@
                 <button type="button" class="btn btn-sm btn-outline-primary" id="mfaWebauthnAdd">
                   [#if webauthnBindings?size > 0]为当前设备添加[#else]绑定当前设备[/#if]
                 </button>
+                <p class="small text-muted mt-2 mb-0" id="mfaWebauthnUnsupported" hidden>当前浏览器无法完成安全密钥绑定，请改用 Chrome 或 Edge。</p>
               </div>
             </div>
             [/#if]
@@ -798,6 +799,18 @@
     var optionsLoading = false;
     var optionsError = null;
 
+    if (!window.PublicKeyCredential || !navigator.credentials || !window.isSecureContext) {
+      button.hidden = true;
+      var unsupported = document.getElementById("mfaWebauthnUnsupported");
+      if (unsupported) {
+        unsupported.textContent = window.isSecureContext
+          ? "当前浏览器无法完成安全密钥绑定，请改用 Chrome 或 Edge。"
+          : "安全密钥只能在 HTTPS 页面中使用。";
+        unsupported.hidden = false;
+      }
+      return;
+    }
+
     function showStatus(message, failed) {
       if (!status) return;
       status.textContent = message || "";
@@ -807,6 +820,8 @@
 
     function webAuthnErrorMessage(error) {
       switch (error && error.name) {
+        case "NotReadableError":
+          return "系统凭据管理器未能提供指纹或安全密钥。请确认设备已设置锁屏/指纹，更新浏览器和系统组件后重启重试，或改用其他浏览器。";
         case "NotAllowedError":
           return "操作已取消或超时，或当前浏览器/设备没有可用的指纹认证器。请使用 Chrome/Edge 等系统浏览器，确认页面为 HTTPS，并已设置手机指纹或锁屏。";
         case "SecurityError":
@@ -818,7 +833,8 @@
         case "ConstraintError":
           return "当前认证器不满足指纹或用户验证要求。";
         default:
-          return error && error.message ? error.message : "安全密钥绑定失败，请重试。";
+          return "浏览器与系统凭据管理器通信失败（" + ((error && error.name) || "未知错误")
+            + "），请更新浏览器或系统后重试，或换用其他浏览器。";
       }
     }
 
@@ -939,6 +955,7 @@
         })
         .catch(function (error) {
           button.disabled = false;
+          if (window.console && console.warn) console.warn("[WebAuthn]", error && error.name, error && error.message);
           showStatus(webAuthnErrorMessage(error), true);
           pending = null;
           rawOptions = null;
