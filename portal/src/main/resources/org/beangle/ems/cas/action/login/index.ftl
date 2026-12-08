@@ -85,6 +85,109 @@
       pointer-events: none;
     }
 
+    .login-photo {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    body.has-login-background {
+      background-color: #0b1220;
+      --brand-panel-start: rgba(31, 46, 82, 0.72);
+      --brand-panel-mid: rgba(45, 65, 118, 0.62);
+      --brand-panel-end: rgba(69, 91, 160, 0.62);
+    }
+
+    body.has-login-background .login-photo {
+      opacity: 1;
+    }
+
+    body.has-login-background .login-backdrop {
+      display: none;
+    }
+
+    body.has-login-background::before {
+      background-image:
+        linear-gradient(180deg, rgba(8, 15, 32, 0.22), rgba(8, 15, 32, 0.52)),
+        radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.08), transparent 68%);
+      background-size: auto;
+      mask-image: none;
+    }
+
+    body.has-login-background .auth-card {
+      border-color: rgba(255, 255, 255, 0.56);
+      background: transparent;
+      backdrop-filter: none;
+    }
+
+    body.has-login-background .brand-panel {
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+
+    body.has-login-background .form-panel {
+      background: rgba(255, 255, 255, 0.34);
+    }
+
+    body.has-login-background .form-kicker {
+      color: #c7d2fe;
+    }
+
+    body.has-login-background .form-panel h2 {
+      color: #fff;
+    }
+
+    body.has-login-background .form-subtitle {
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    body.has-login-background .form-bottom {
+      border-top-color: rgba(255, 255, 255, 0.18);
+    }
+
+    body.has-login-background .alt-login-label {
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    body.has-login-background .alt-login-link {
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    body.has-login-background .alt-login-link:hover {
+      color: #fff;
+    }
+
+    body.has-login-background .alt-login-link:focus-visible {
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28);
+    }
+
+    body.has-login-background .card-foot {
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    body.has-login-background .card-foot a {
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    body.has-login-background .card-foot a:hover {
+      color: #fff;
+    }
+
+    body.has-login-background .form-kicker,
+    body.has-login-background .form-panel h2,
+    body.has-login-background .form-subtitle,
+    body.has-login-background .alt-login-label,
+    body.has-login-background .alt-login-link,
+    body.has-login-background .card-foot {
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+    }
+
     a {
       color: var(--brand-dark);
       text-decoration: none;
@@ -683,6 +786,10 @@
       .auth-card {
         animation: none;
       }
+
+      .login-photo {
+        transition: none;
+      }
     }
   </style>
 </head>
@@ -874,6 +981,25 @@ ${b.script("virtual-keyboard","dist/js/jquery.keyboard.min.js")}
   if (key.length >= 16) key = key.substring(0, 16);
   else key = (key + '0'.repeat(16 - key.length));
   key = CryptoJS.enc.Utf8.parse(key);
+
+  (function () {
+    var backgroundUrl = "${b.static_url('local', 'images/login_bg.png')?js_string}";
+    if (!backgroundUrl) return;
+
+    var image = document.createElement("img");
+    image.className = "login-photo";
+    image.alt = "";
+    image.setAttribute("aria-hidden", "true");
+    image.referrerPolicy = "no-referrer";
+    image.onload = function () {
+      document.body.classList.add("has-login-background");
+    };
+    image.onerror = function () {
+      image.remove();
+    };
+    image.src = backgroundUrl;
+    document.body.insertBefore(image, document.body.firstChild);
+  })();
 
   [#if Parameters['keyboard']??]
   var keyboardOption = {usePreview: false, autoAccept: true, maxLength: 50, display: {'accept': 'OK'}};

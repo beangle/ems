@@ -174,6 +174,7 @@ class LoginAction(securityManager: WebSecurityManager, ticketRegistry: TicketReg
               toLoginForm(request, null)
           }
         } else {
+          if (!csrfDefender.valid(request, response)) return null
           val methodText = get("method").orNull
           val credential = if MfaMethod.of(methodText).contains(MfaMethod.Webauthn) then {
             get("credential").orNull
@@ -208,6 +209,7 @@ class LoginAction(securityManager: WebSecurityManager, ticketRegistry: TicketReg
         put("error", "二次验证未配置")
         toLoginForm(request, null)
       case Some(mfaAuth) =>
+        if (!csrfDefender.valid(request, response)) return null
         val challengeId = get("challenge").orNull
         mfaAuth.sendSms(challengeId) match {
           case Right(viewModel) => renderMfa(viewModel)
@@ -224,6 +226,10 @@ class LoginAction(securityManager: WebSecurityManager, ticketRegistry: TicketReg
 
   @ignore
   private def renderMfa(viewModel: MfaLoginViewModel): View = {
+    response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate")
+    response.setHeader("Pragma", "no-cache")
+    response.setHeader("Referrer-Policy", "no-referrer")
+    csrfDefender.addToken(request, response)
     put("mfa", viewModel)
     put("setting", setting)
     forward("mfa")

@@ -1,6 +1,7 @@
 import EmsDepends.*
 import org.beangle.parent.Dependencies.*
 import org.beangle.parent.Settings.*
+import org.beangle.build.sbt.Bas
 
 organization := "org.beangle.ems"
 version := "4.21.0-SNAPSHOT"
@@ -62,12 +63,10 @@ lazy val portal = (project in file("portal"))
       "-H:+ReportExceptionStackTraces",
       "--initialize-at-build-time=ch.qos.logback,org.slf4j,org.xml.sax,org.w3c.dom,javax.xml,org.apache.sshd"
     ),
-    // 以下依赖仅供 nativeImage 使用：mainClass Bootstrap 由 beangle-sas-engine 提供，镜像需内嵌 Tomcat。
-    // scalameta sbt-native-image 的任务类路径取自 (Compile / fullClasspath)，
-    // 因此用 provided 让其进入 native-image 类路径，同时不打进 WAR、不随 POM 传递。
+    // native-image 需要内嵌 Tomcat；provided 仅用于链接期，不进入 WAR/POM。
     libraryDependencies ++= Seq(
-      "org.beangle.bas" % "beangle-bas-engine" % "0.14.0" % "provided",
-      (tomcat_embed_core % "provided").exclude("org.apache.tomcat" % "tomcat-annotations-api")
+      Bas.Engine.withConfigurations(Some("provided")),
+      Bas.TomcatCore.withConfigurations(Some("provided"))
     )
   )
   .dependsOn(app)
