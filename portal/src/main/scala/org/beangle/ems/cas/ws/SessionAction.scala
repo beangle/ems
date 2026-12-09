@@ -36,13 +36,6 @@ class SessionAction(secuirtyManager: WebSecurityManager) extends ActionSupport {
     }
   }
 
-  @mapping("{principal}/ids")
-  def ids(principal: String): View = {
-    val ids = secuirtyManager.registry.findByPrincipal(principal).map(_.id).mkString(",")
-    ActionContext.current.response.getWriter.print(ids)
-    Status.Ok
-  }
-
   @response
   @mapping("{id}/expire")
   def expire(id: String): View = {

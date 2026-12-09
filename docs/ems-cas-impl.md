@@ -59,7 +59,7 @@ CAS Action 位于 `cas/action`，由 `cas/action/DefaultModule.scala` 绑定（L
 
 - **会话建立**：`WebSecurityManager.login(request, response, token)` 写 TGT cookie（`CookieSessionIdPolicy`，EMS 可定制 `DefaultEmsSessionIdPolicy`）。
 - **会话存储**：`DBSessionRegistry`（表 `ems.se_session_infoes`），protobuf 序列化会话/账号/Agent/Profile。
-- **会话 WS**：`/cas/session/{id}` 查询、`/{principal}/ids` 按用户查会话、`/{id}/expire|access` 过期/更新访问时间。
+- **会话 WS**：`/cas/session/{id}` 查询、`/{id}/expire|access` 过期/更新访问时间。
 - **服务票据**：`DefaultTicketRegistry` 生成一次性 ST（Redis 缓存 `ticket_registry`），`serviceValidate` 校验后即 evict。
 - **service 白名单**：`CasSetting.clients`（含 `Ems.base` 与 `app.xml` 注册的 `client/base`），`CasService.isValidClient` 校验。
 - **注销**：`/cas/logout` 注销 TGT，`LogoutEvent` 触发 `DefaultTicketRegistry.onEvent` 清除该会话的服务缓存。
