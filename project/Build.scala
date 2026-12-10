@@ -10,7 +10,7 @@ object EmsDepends {
   val beangle_config = "org.beangle.config" % "beangle-config" % "1.1.12"
   val beangle_event = "org.beangle.event" % "beangle-event" % "0.1.12"
   val beangle_ids = "org.beangle.security" % "beangle-ids" % "4.5.7-SNAPSHOT"
-  val beangle_data_hibernate = "org.beangle.data" % "beangle-data-hibernate" % "5.12.16"
+  val beangle_data_hibernate = "org.beangle.data" % "beangle-data-hibernate" % "5.12.17-SNAPSHOT"
   val beangle_notify = "org.beangle.notify" % "beangle-notify" % "0.1.28"
   val beangle_jdbc = "org.beangle.jdbc" % "beangle-jdbc" % "1.1.21"
   val beangle_she = "org.beangle.she" % "beangle-she" % "0.0.21"

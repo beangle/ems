@@ -50,8 +50,7 @@ class DocAction extends ActionSupport, ServletSupport {
     builder.join("doc.categories", "uc")
     builder.where("uc.id=:categoryId", categoryId)
     builder.where("doc.archived=false")
-    val orderBy = get("orderBy").getOrElse("doc.updatedAt desc")
-    builder.orderBy(orderBy)
+    builder.orderBy("doc.updatedAt desc")
     builder.cacheable(true)
     builder
   }

@@ -40,7 +40,7 @@ EMS 侧通过 cdi `BindModule` 装配 CAS 能力，四个核心模块：
 
 CAS Action 位于 `cas/action`，由 `cas/action/DefaultModule.scala` 绑定（LoginAction、SmsLoginAction、LogoutAction、AuthAction、OAuthAction、QrcodeAction、EditAction 等）；票据校验与会话查询 WS 位于 `cas/ws`。
 
-**路由 profile**：`beangle.xml` 中 `org.beangle.ems.cas.action` 映射 `/cas`（`style="seo"`），挂 `web.Interceptor.cas`（SecurityInterceptor）与 `web.Interceptor.hibernate`。`org.beangle.ems.cas.ws`（`ServiceValidateAction`、`SessionAction`）**刻意不挂** SecurityInterceptor：业务应用服务端需匿名调用 `/cas/serviceValidate` 校验 ticket，挂拦截器会使匿名请求被跳转登录/返回 401；其安全性由票据本身保证（一次性、绑定 service）。
+**路由 profile**：`beangle.xml` 中 `org.beangle.ems.cas.action` 映射 `/cas`（`style="seo"`），挂 `web.Interceptor.cas`（SecurityInterceptor）与 `web.Interceptor.hibernate`。`org.beangle.ems.cas.ws`（`ServiceValidateAction`、`SessionAction`）**刻意不挂** SecurityInterceptor：业务应用服务端需匿名调用 `/cas/serviceValidate` 校验 ticket，挂拦截器会使匿名请求被跳转登录/返回 401。`serviceValidate` 的安全性由票据本身保证（一次性、绑定 service）；会话接口使用 `Ems.key` 做 HMAC-SHA256 请求签名。
 
 ---
 
@@ -59,7 +59,7 @@ CAS Action 位于 `cas/action`，由 `cas/action/DefaultModule.scala` 绑定（L
 
 - **会话建立**：`WebSecurityManager.login(request, response, token)` 写 TGT cookie（`CookieSessionIdPolicy`，EMS 可定制 `DefaultEmsSessionIdPolicy`）。
 - **会话存储**：`DBSessionRegistry`（表 `ems.se_session_infoes`），protobuf 序列化会话/账号/Agent/Profile。
-- **会话 WS**：`/cas/session/{id}` 查询、`/{id}/access` 更新访问时间。
+- **会话 WS**：`/cas/session/{id}` 查询、`/{id}/access` 更新访问时间。两者都必须携带 `time` 和 `digest`，签名覆盖操作、会话 id 与时间；服务端拒绝未来时间，并在验签前不访问会话仓库。
 - **服务票据**：`DefaultTicketRegistry` 生成一次性 ST（Redis 缓存 `ticket_registry`），`serviceValidate` 校验后即 evict。
 - **service 白名单**：`CasSetting.clients`（含 `Ems.base` 与 `app.xml` 注册的 `client/base`），`CasService.isValidClient` 校验。
 - **注销**：`/cas/logout` 注销 TGT，`LogoutEvent` 触发 `DefaultTicketRegistry.onEvent` 清除该会话的服务缓存。

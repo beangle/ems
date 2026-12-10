@@ -17,15 +17,20 @@
 
 package org.beangle.ems.app.cas
 
+
 import org.beangle.commons.cache.CacheManager
+import org.beangle.ems.app.Ems
 import org.beangle.security.session.http.HttpSessionRepo
 import org.beangle.security.realm.cas.CasConfig
 import org.beangle.commons.io.BinarySerializer
-import org.beangle.commons.lang.reflect.BeanInfos
-import org.beangle.security.session.jdbc.DBSessionRegistry
 
 class CasHttpSessionRepo(casConfig: CasConfig, cacheManager: CacheManager, serializer: BinarySerializer)
-    extends HttpSessionRepo(cacheManager, serializer) {
-  this.geturl = casConfig.casServer + "/session/{id}?format=" + serializer.mediaTypes.head.toString
-  this.accessUrl = casConfig.casServer + "/session/{id}/access?time={time}"
+  extends HttpSessionRepo(cacheManager, serializer) {
+  this.geturl = casConfig.casServer + "/session/{id}?time={time}&digest={digest}&format=" + serializer.mediaTypes.head.toString
+  this.accessUrl = casConfig.casServer + "/session/{id}/access?time={time}&digest={digest}"
+
+  override protected def sign(operation: String, params: (String, String)*): String = {
+    val values = params.toMap
+    SessionRequestSignature.sign(operation, values("id"), values("time").toLong, Ems.key)
+  }
 }
