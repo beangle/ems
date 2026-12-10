@@ -28,5 +28,4 @@ class CasHttpSessionRepo(casConfig: CasConfig, cacheManager: CacheManager, seria
     extends HttpSessionRepo(cacheManager, serializer) {
   this.geturl = casConfig.casServer + "/session/{id}?format=" + serializer.mediaTypes.head.toString
   this.accessUrl = casConfig.casServer + "/session/{id}/access?time={time}"
-  this.expireUrl =  casConfig.casServer + "/session/{id}/expire"
 }

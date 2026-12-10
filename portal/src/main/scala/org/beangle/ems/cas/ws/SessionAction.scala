@@ -37,24 +37,6 @@ class SessionAction(secuirtyManager: WebSecurityManager) extends ActionSupport {
   }
 
   @response
-  @mapping("{id}/expire")
-  def expire(id: String): View = {
-    secuirtyManager.registry.get(id, true) match {
-      case Some(s) =>
-        val msg =
-          if (s.expired) {
-            secuirtyManager.registry.expire(s.id)
-            s"Expire $id successfully."
-          } else {
-            s"Cannot expire live session."
-          }
-        ActionContext.current.response.getWriter.print(msg)
-        Status.Ok
-      case None => notfound(id)
-    }
-  }
-
-  @response
   @mapping("{id}/access")
   def access(id: String): View = {
     val registry = secuirtyManager.registry
