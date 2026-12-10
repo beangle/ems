@@ -28,6 +28,7 @@ import org.beangle.ids.cas.web.helper.{CaptchaHelper, CsrfDefender}
 import org.beangle.ids.mfa.{MfaAuthenticationService, MfaLoginViewModel, MfaVerifiedToken, MfaVerifyResult}
 import org.beangle.ids.mfa.MfaMethod
 import org.beangle.ids.service.LoginRetryService
+import org.beangle.ems.app.Ems
 import org.beangle.ems.cas.helper.LoginHelper
 import org.beangle.ems.core.security.service.{EmsMfaPolicy, MfaPreferenceStore}
 import org.beangle.security.Securities
@@ -316,7 +317,7 @@ class LoginAction(securityManager: WebSecurityManager, ticketRegistry: TicketReg
               put("captcha_check_url", urls._2)
             }
             put("current_timestamp", System.currentTimeMillis)
-            forward("index")
+            forward(s"index_${Ems.profile.replace('.', '_')},index")
           }
         }
       } else {

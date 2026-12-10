@@ -46,7 +46,7 @@ CAS Action 位于 `cas/action`，由 `cas/action/DefaultModule.scala` 绑定（L
 
 ## 3. 密码登录实现要点
 
-- **前端加密**：登录页用 CryptoJS AES-ECB 加密密码，密钥取自 `login.key`，提交 `username` + 加密后的 `password`。
+- **前端密码封装**：登录页与改密页当前用 CryptoJS AES-ECB 加密密码，key 由 `location.hostname` 取前 16 个字符（不足补 `0`）派生；服务端用 `request.getServerName()` 按同样规则派生后解密，提交 `username` + `?` 前缀密文。`login.key` 不参与这里的密码加密。该做法不能作为真正的传输加密，普通 HTTP 下的可选增强方案见 [ems-login-password-transport.md](ems-login-password-transport.md)。
 - **账号校验**：`DefaultDBCredentialStore` 校验 DB 账号；配置 LDAP 时 `DBLdapCredentialChecker` 走外部密码库（同时强制 `passwordReadOnly=true`）。
 - **失败锁定**：`LoginRetryService` 按用户名/IP 计数，超过 `maxAuthTries` 锁定 15 分钟。
 - **图形验证码**：`login.enableCaptcha` 开启，`CaptchaHelper` 生成/校验。
@@ -212,7 +212,7 @@ GET /api/platform/login/settings/captcha?format=json
 | `login.enableCaptcha` | 启用图形验证码 | false |
 | `login.forceHttps` | 强制 HTTPS | false |
 | `login.displayLoginSwitch` | 显示本地/远程登录切换 | false |
-| `login.key` | 密码 AES 加密密钥 | Ems.base |
+| `login.key` | CSRF、MFA 等内部用途密钥；不参与密码传输加密 | Ems.base |
 | `login.origin` | CSRF 允许来源 | Ems.base |
 | `login.checkPasswordStrength` | 校验密码强度 | true |
 | `login.passwordReadOnly` | 密码只读（走远程认证） | false |
@@ -254,7 +254,7 @@ GET /api/platform/login/settings/captcha?format=json
 - **service 白名单**：登录回跳目标需在 `clients` 白名单内，防止开放重定向。
 - **失败锁定**：密码/短信验证码错误超过阈值锁定 15 分钟。
 - **会话隔离**：扫码登录的设备会话独立建立，不携带手机端会话上下文。
-- **密钥管理**：OAuth JWT 签名密钥取 `Ems.key`（`conf.properties` 的 `key`，与密码 AES 密钥 `login.key` 相互独立，生产环境需妥善配置）。
+- **密钥管理**：OAuth JWT 签名密钥取 `Ems.key`（`conf.properties` 的 `key`）；`login.key` 用于 CSRF/MFA 等内部用途。两者相互独立，生产环境需妥善配置。当前密码 AES key 由 Host 派生，安全性不足；增强方案见 [ems-login-password-transport.md](ems-login-password-transport.md)。
 
 ---
 

@@ -24,6 +24,7 @@ import org.beangle.ids.cas.CasSetting
 import org.beangle.ids.cas.service.{CasService, UsernameValidator}
 import org.beangle.ids.cas.ticket.TicketRegistry
 import org.beangle.ids.cas.web.helper.{CaptchaHelper, CsrfDefender}
+import org.beangle.ems.app.Ems
 import org.beangle.ems.cas.helper.LoginHelper
 import org.beangle.ids.service.{LoginRetryService, UserMobileProvider}
 import org.beangle.notify.sms.{Mobile, SmsCodeService}
@@ -144,6 +145,6 @@ class SmsLoginAction(securityManager: WebSecurityManager, ticketRegistry: Ticket
     put("setting", setting)
     put("current_timestamp", System.currentTimeMillis)
     csrfDefender.addToken(request, response)
-    forward("index")
+    forward(s"index_${Ems.profile.replace('.', '_')},index")
   }
 }

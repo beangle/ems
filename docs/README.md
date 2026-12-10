@@ -12,6 +12,12 @@
 | `ems-app-permission.md` | 应用接入与权限模型（应用、渠道、菜单、角色环境） | 改权限/菜单/应用接入 |
 | `system-url-list.md` | 主要 URL 清单（人工整理的关键入口，非全量） | 增删 Action 或映射后校对 |
 
+## 方案（待实施）
+
+| 文档 | 内容 | 状态 |
+|---|---|---|
+| `ems-login-password-transport.md` | 普通 HTTP 下的登录密码传输增强：一次性 challenge + RSA-OAEP、密钥管理、HSTS 边界与迁移 | 待 T-015 实现；实现后并入现状文档 |
+
 ## 生成物（不要手改）
 
 | 文档 | 来源 | 说明 |
