@@ -30,12 +30,29 @@ import java.sql.Timestamp
 import javax.sql.DataSource
 import scala.compiletime.uninitialized
 
+private[impl] object SessionInfoOrder {
+  val Default = "login_at desc"
+
+  private val AllowedColumns =
+    Set("id", "principal", "description", "ip", "agent", "os", "login_at", "last_access_at", "category_id")
+  private val Term = """(?i)\s*(?:s\.)?([a-z_]+)(?:\s+(asc|desc))?\s*""".r
+
+  def apply(order: Option[String]): String = {
+    order.map(_.trim).filter(_.nonEmpty).flatMap {
+      case Term(column, direction) if AllowedColumns.contains(column.toLowerCase) =>
+        Some(column.toLowerCase + Option(direction).fold("")(d => " " + d.toLowerCase))
+      case _ => None
+    }.getOrElse(Default)
+  }
+}
+
 class SessionInfoServiceImpl(ds: DataSource) extends SessionInfoService {
   var domainService: DomainService = uninitialized
 
   private val jdbcExecutor = new JdbcExecutor(ds)
 
   override def find(principal: Option[String], limit: PageLimit, order: Option[String]): Iterable[SessionInfo] = {
+    val domainId = domainService.getDomain.id
     var sql = "select id,name from ems.usr_categories"
     val categories = Collections.newMap[Int, Category]
     jdbcExecutor.query(sql) foreach { d =>
@@ -46,10 +63,14 @@ class SessionInfoServiceImpl(ds: DataSource) extends SessionInfoService {
     }
 
     sql = "select id,principal,description,ip,agent,os,login_at,last_access_at,category_id from ems.se_session_infoes s"
-    sql += " where s.domain_id=" + domainService.getDomain.id
-    principal foreach { p => sql += " and s.principal='" + p + "'" }
-    sql += (" order by " + order.getOrElse("login_at desc"))
-    val list = jdbcExecutor.fetch(sql, limit)
+    sql += " where s.domain_id=?"
+    var params = List[Any](domainId)
+    principal foreach { p =>
+      sql += " and s.principal=?"
+      params = params :+ p
+    }
+    sql += (" order by " + SessionInfoOrder(order))
+    val list = jdbcExecutor.fetch(sql, limit, params*)
     val datas = list.map { d =>
       val info = new SessionInfo()
       info.id = d(0).asInstanceOf[String]
@@ -71,7 +92,7 @@ class SessionInfoServiceImpl(ds: DataSource) extends SessionInfoService {
       }
       info
     }
-    val total = jdbcExecutor.queryForInt("select count(*) from ems.se_session_infoes where domain_id=" + domainService.getDomain.id)
-    new SinglePage[SessionInfo](limit.pageIndex, limit.pageSize, total.getOrElse(0), datas)
+    val total = jdbcExecutor.unique[Number]("select count(*) from ems.se_session_infoes where domain_id=?", domainId)
+    new SinglePage[SessionInfo](limit.pageIndex, limit.pageSize, total.map(_.intValue).getOrElse(0), datas)
   }
 }
