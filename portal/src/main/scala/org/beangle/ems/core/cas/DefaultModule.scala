@@ -170,6 +170,7 @@ class DefaultModule extends BindModule, Config.Provider {
         datas += ("login.origin" -> e.get("origin", Ems.base))
         datas += ("login.checkPasswordStrength" -> e.get("checkPasswordStrength", "true"))
         datas += ("login.enableSmsLogin" -> e.get("enableSmsLogin", "false"))
+        datas += ("login.displayLoginSwitch" -> e.get("displayLoginSwitch", "true"))
         e.get("passwordReadOnly") match {
           case Some(pronly) => datas += ("login.passwordReadOnly" -> pronly)
           case None => datas.getOrElseUpdate("login.passwordReadOnly", "false")

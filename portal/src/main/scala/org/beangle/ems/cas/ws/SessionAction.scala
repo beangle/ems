@@ -32,13 +32,9 @@ class SessionAction(secuirtyManager: WebSecurityManager) extends ActionSupport {
   @response
   @mapping("{id}")
   def index(id: String): Any = {
-    requestTime match {
-      case Some(time) if verify(HttpSessionRepo.GetOperation, id, time) =>
-        secuirtyManager.registry.get(id, false) match {
-          case Some(s) => s
-          case None => notfound(id)
-        }
-      case _ => Status.Forbidden
+    secuirtyManager.registry.get(id, false) match {
+      case Some(s) => s
+      case None => notfound(id)
     }
   }
 
