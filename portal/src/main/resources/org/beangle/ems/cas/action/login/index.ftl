@@ -133,7 +133,7 @@
     }
 
     body.has-login-background .form-kicker {
-      color: #c7d2fe;
+      color: rgba(255, 255, 255, 0.9);
     }
 
     body.has-login-background .form-panel h2 {
@@ -141,7 +141,7 @@
     }
 
     body.has-login-background .form-subtitle {
-      color: rgba(255, 255, 255, 0.78);
+      color: rgba(255, 255, 255, 0.9);
     }
 
     body.has-login-background .form-bottom {
@@ -406,7 +406,7 @@
     }
 
     .form-kicker {
-      color: var(--brand);
+      color: #475467;
       font-size: 11px;
       font-weight: 750;
       letter-spacing: 0.18em;
@@ -424,7 +424,7 @@
 
     .form-subtitle {
       margin: 8px 0 0;
-      color: var(--muted);
+      color: #475467;
       font-size: 13px;
     }
 
