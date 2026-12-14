@@ -114,11 +114,7 @@
     }
 
     body.has-login-background::before {
-      background-image:
-        linear-gradient(180deg, rgba(8, 15, 32, 0.22), rgba(8, 15, 32, 0.52)),
-        radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.08), transparent 68%);
-      background-size: auto;
-      mask-image: none;
+      display: none;
     }
 
     body.has-login-background .auth-card {
@@ -133,6 +129,7 @@
 
     body.has-login-background .form-panel {
       background: rgba(255, 255, 255, 0.34);
+      backdrop-filter: blur(10px);
     }
 
     body.has-login-background .form-kicker {
