@@ -98,6 +98,47 @@ describe('EmsJsonApiClient', () => {
     expect(s.login).toHaveBeenCalledWith('/cas/login')
   })
 
+  it('401 优先调用 requireLogin 清理会话并跳登录', async () => {
+    const fetcher = vi.fn(
+      async () => new Response(JSON.stringify({ redirectUrl: '/cas/login' }), { status: 401 }),
+    )
+    const requireLogin = vi.fn()
+    const login = vi.fn()
+    const client = new EmsJsonApiClient({
+      basePath: '/api/edu/grade',
+      session: { getAuthHeaders: () => ({}), requireLogin, login },
+      fetcher,
+    })
+
+    await expect(client.get('/x')).rejects.toBeInstanceOf(JsonApiRequestError)
+    expect(requireLogin).toHaveBeenCalledWith('/cas/login')
+    expect(login).not.toHaveBeenCalled()
+  })
+
+  it('postJson 提交普通 JSON 并解析响应', async () => {
+    const fetcher = vi.fn(
+      async () => new Response(JSON.stringify({ message: '保存成功' }), { status: 200 }),
+    )
+    const client = new EmsJsonApiClient({ basePath: '/api/edu/grade', session: session(), fetcher })
+
+    await expect(client.postJson('/x', { a: 1 })).resolves.toEqual({ message: '保存成功' })
+    const init = lastInit(fetcher)
+    expect(headersOf(init)['content-type']).toBe('application/json')
+    expect(init.body).toBe(JSON.stringify({ a: 1 }))
+  })
+
+  it('postJson 将后端 message 作为错误消息', async () => {
+    const fetcher = vi.fn(
+      async () => new Response(JSON.stringify({ message: '标题不能为空' }), { status: 422 }),
+    )
+    const client = new EmsJsonApiClient({ basePath: '/api/edu/grade', session: session(), fetcher })
+
+    await expect(client.postJson('/x', {})).rejects.toMatchObject({
+      status: 422,
+      message: '标题不能为空',
+    })
+  })
+
   it('postFormBlob 返回 Blob', async () => {
     const fetcher = vi.fn(async () => new Response('file-bytes', { status: 200 }))
     const client = new EmsJsonApiClient({ basePath: '/api/edu/grade', session: session(), fetcher })

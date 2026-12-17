@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  EMS_SESSION_STORAGE_PREFIX,
+  EMS_CONTEXT_STORAGE_KEYS,
+  EMS_CONTEXT_STORAGE_PREFIX,
   EMS_STORAGE_KEYS,
   EMS_URL_PARAMS,
   UI_STORAGE_EVENTS,
@@ -25,6 +28,9 @@ describe('EMS 宿主机契约常量', () => {
     expect(UI_STORAGE_KEYS.theme).toBe('beangle.ui.theme')
     expect(UI_STORAGE_KEYS.themeMode).toBe('beangle.ui.theme-mode')
     expect(UI_STORAGE_KEYS.fontSize).toBe('beangle.ui.font-size')
+    expect(EMS_SESSION_STORAGE_PREFIX).toBe('beangle.ems.session.')
+    expect(EMS_CONTEXT_STORAGE_PREFIX).toBe('beangle.ems.context.')
+    expect(EMS_CONTEXT_STORAGE_KEYS.projectId).toBe('beangle.ems.context.project_id')
   })
 
   it('自定义事件名与 URL 参数名与 ems-shell 一致', () => {

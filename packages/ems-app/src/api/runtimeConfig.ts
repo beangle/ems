@@ -1,4 +1,10 @@
 import { setEmsApiBaseUrl, type EmsQueryParams } from './request'
+import {
+  emsSessionCacheKey,
+  readEmsSessionCache,
+  removeEmsSessionCache,
+  writeEmsSessionCache,
+} from './sessionCache'
 
 export interface EmsRuntimeConfigPayload {
   ems_base?: string
@@ -109,7 +115,12 @@ export async function loadEmsRuntimeConfigs(options: LoadEmsRuntimeConfigsOption
 
   if (options.appConfigPath) {
     try {
-      result.appConfig = await fetchJson<EmsRuntimeConfigPayload>(fetcher, joinUrl(apiBaseUrl, options.appConfigPath))
+      const url = joinUrl(apiBaseUrl, options.appConfigPath)
+      result.appConfig = await loadCachedJson<EmsRuntimeConfigPayload>(
+        fetcher,
+        url,
+        runtimeConfigCacheKey('configs', url),
+      )
     } catch (error) {
       options.warn?.('运行时配置加载失败，继续使用构建配置', error)
     }
@@ -117,7 +128,12 @@ export async function loadEmsRuntimeConfigs(options: LoadEmsRuntimeConfigsOption
 
   if (options.themeConfigPath !== null) {
     try {
-      result.themeConfig = await fetchJson<EmsThemeConfigPayload>(fetcher, joinUrl(apiBaseUrl, options.themeConfigPath || emsThemeConfigPath))
+      const url = joinUrl(apiBaseUrl, options.themeConfigPath || emsThemeConfigPath)
+      result.themeConfig = await loadCachedJson<EmsThemeConfigPayload>(
+        fetcher,
+        url,
+        runtimeConfigCacheKey('themes', url),
+      )
     } catch (error) {
       options.warn?.('平台主题配置加载失败，继续使用默认主题', error)
     }
@@ -332,4 +348,34 @@ async function fetchJson<T>(fetcher: typeof fetch, url: string): Promise<T | nul
   })
   if (!response.ok) return null
   return response.json() as Promise<T>
+}
+
+async function loadCachedJson<T extends object>(
+  fetcher: typeof fetch,
+  url: string,
+  cacheKey: string,
+): Promise<T | null> {
+  const cached = readEmsSessionCache<T>(cacheKey, isJsonObject<T>)
+  if (cached) return cached
+
+  const value = await fetchJson<T>(fetcher, url)
+  if (isJsonObject<T>(value)) writeEmsSessionCache(cacheKey, value)
+  return value
+}
+
+function isJsonObject<T extends object>(value: unknown): value is T {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function runtimeConfigCacheKey(kind: 'configs' | 'themes', url: string): string {
+  const baseUrl = typeof window === 'undefined' ? 'http://localhost' : window.location.origin
+  const pathname = new URL(url, baseUrl).pathname
+  const segments = pathname.replace(/\.json$/i, '').split('/').filter(Boolean)
+  if (segments.at(-1) === kind) segments.pop()
+
+  const cacheKey = emsSessionCacheKey(kind)
+  removeEmsSessionCache(emsSessionCacheKey(kind, url))
+  const pathCacheKey = emsSessionCacheKey(kind, segments.join('.'))
+  if (pathCacheKey !== cacheKey) removeEmsSessionCache(pathCacheKey)
+  return cacheKey
 }

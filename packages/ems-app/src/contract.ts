@@ -23,6 +23,21 @@ export const EMS_STORAGE_KEYS = {
   navStickyHeader: 'beangle.ems.nav_sticky_header',
 } as const
 
+/**
+ * 同源 Wujie 子应用之间共享的 sessionStorage 前缀。
+ *
+ * 宿主退出登录时执行 `sessionStorage.clear()`，因此这里不另设版本号或清理接口。
+ */
+export const EMS_SESSION_STORAGE_PREFIX = 'beangle.ems.session.'
+
+/** 业务场景切换时归属 EMS 的 localStorage 前缀。 */
+export const EMS_CONTEXT_STORAGE_PREFIX = 'beangle.ems.context.'
+
+/** 业务场景相关的 localStorage key（与 openurp/sdk-vue 共享）。 */
+export const EMS_CONTEXT_STORAGE_KEYS = {
+  projectId: 'beangle.ems.context.project_id',
+} as const
+
 /** 门户 UI 偏好的 localStorage key（与 bui-vue / ems-shell 共享）。 */
 export const UI_STORAGE_KEYS = {
   locale: 'beangle.ui.locale',

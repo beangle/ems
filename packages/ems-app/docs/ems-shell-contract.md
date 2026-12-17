@@ -19,6 +19,7 @@ This page is the only description of them. Implementations:
 | `beangle.ems.nav_tabs` | host | host | workspace tab state |
 | `beangle.ems.multi_tab` | host | host | multi-tab preference |
 | `beangle.ems.nav_sticky_header` | host | host | top bar sticky state |
+| `beangle.ems.context.project_id` | guest | guest + SDK | current project used by SDK base data caches; synchronized from `profiles[].properties.project` |
 | `beangle.ui.locale` | host / app | read by both | locale (`zh-CN` / `en-US`) |
 | `beangle.ui.theme` | host | read by both | theme palette JSON |
 | `beangle.ui.theme-mode` | host / app | read by both | `light` / `dark` |
@@ -36,6 +37,23 @@ same-page case (no iframe sandbox):
 | `beangle.ui.fontsizechange` | font size step |
 
 Cross-page cases (multiple Wujie instances) fall back to the `storage` event or the bus below.
+
+## sessionStorage cache prefix
+
+Same-origin Wujie instances under one top-level tab share `sessionStorage`. Guest apps use
+`beangle.ems.session.*` for startup results such as successful authentication, runtime
+configuration, `permissions`, and `students`, so opening a second menu of the same app can reuse
+the first menu's JSON. Only successful results are cached. The authentication entry is removed on
+401, login redirect, logout, and token mismatch. Keys do not carry a schema version. The host's
+logout path calls `sessionStorage.clear()`, which clears all of them.
+
+## Business-context cache prefix
+
+`beangle.ems.context.*` belongs to the active business profile. Switching profiles must clear it
+before reloading with `contextProfileId`; the SDK also caches departments and semesters under
+`openurp.cache.context.*`, so both prefixes are cleared together. Use
+`clearContextStorage()` / `switchContextProfile()` from `utils/contextProfile` instead of
+re-implementing the loop in each app.
 
 ## Wujie bus events
 

@@ -107,6 +107,10 @@ export interface EmsJsonApiListParams {
 /** 会话最小依赖：取认证头 + 未登录跳转（`createEmsAuth` 的 `sessionService` 结构兼容）。 */
 export interface EmsJsonApiSession {
   getAuthHeaders(contentType?: string): Record<string, string>
+  /** 认证失效时清理本地会话并跳登录；存在时优先调用。 */
+  requireLogin?(redirectUrl?: string): void
+  /** 无 requireLogin 时的兼容清理入口。 */
+  clearAuth?(): void
   login(redirectUrl?: string): void
 }
 
@@ -153,6 +157,18 @@ export class EmsJsonApiClient {
 
   post<T>(path: string, body: unknown): Promise<JsonApiDocument<T>> {
     return this.request<T>(this.url(path), { method: 'POST', body: JSON.stringify(body) })
+  }
+
+  /** 提交普通 JSON 请求体，仍统一处理认证头与 401 跳登录。 */
+  postJson<T = unknown>(path: string, body: unknown): Promise<T> {
+    return this.requestPlain<T>(this.url(path), {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, application/vnd.api+json',
+      },
+    })
   }
 
   postForm<T>(path: string, body: URLSearchParams): Promise<JsonApiDocument<T>> {
@@ -208,9 +224,9 @@ export class EmsJsonApiClient {
       throw new JsonApiRequestError(401, [{ status: '401', title: '请先登录' }])
     }
 
-    const payload = await readJson<T>(response)
+    const payload = await readJson<unknown>(response)
     if (!response.ok) {
-      throw new JsonApiRequestError(response.status, [{ status: String(response.status), title: response.statusText }])
+      throw new JsonApiRequestError(response.status, plainErrors(payload, response))
     }
     return payload as T
   }
@@ -242,7 +258,13 @@ export class EmsJsonApiClient {
   private async handleUnauthorized(response: Response): Promise<void> {
     if (!this.session) return
     const payload = await readJson<unknown>(response)
-    this.session.login(this.resolveRedirectUrl(payload, response))
+    const redirectUrl = this.resolveRedirectUrl(payload, response)
+    if (this.session.requireLogin) {
+      this.session.requireLogin(redirectUrl)
+    } else {
+      this.session.clearAuth?.()
+      this.session.login(redirectUrl)
+    }
   }
 
   private url(path: string, params?: EmsJsonApiListParams): string {
@@ -334,4 +356,15 @@ async function readJson<T>(response: Response): Promise<T | null> {
   } catch {
     return null
   }
+}
+
+function plainErrors(payload: unknown, response: Response): JsonApiError[] {
+  if (typeof payload === 'object' && payload !== null) {
+    const data = payload as Record<string, unknown>
+    if (Array.isArray(data.errors)) return data.errors as JsonApiError[]
+    if (typeof data.message === 'string' && data.message) {
+      return [{ status: String(response.status), title: data.message }]
+    }
+  }
+  return [{ status: String(response.status), title: response.statusText }]
 }

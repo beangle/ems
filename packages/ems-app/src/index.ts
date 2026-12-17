@@ -9,14 +9,18 @@ import './styles/base.css'
 export * from './contract'
 
 export * from './api/auth'
+export * from './api/authNavigation'
 export * from './api/permissions'
 export * from './api/runtimeConfig'
 export * from './api/request'
 export * from './api/jsonapi'
 export * from './api/qrLogin'
+export * from './api/sessionCache'
 
 export * from './utils/microApp'
+export * from './utils/app'
 export * from './utils/portalUi'
+export * from './utils/contextProfile'
 
 export { useQrLogin } from './composables/useQrLogin'
 export type { UseQrLogin, UseQrLoginOptions } from './composables/useQrLogin'

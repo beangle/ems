@@ -45,7 +45,21 @@ share no code, only the constants described in `ems-shell-contract.md`.
 ## State and storage
 
 - **App session**: `beangle.ems.auth_token`, `beangle.ems.user_info` (read and written here).
+- **Startup result cache**: `beangle.ems.session.*`, shared by same-origin Wujie guest apps in
+  the same top-level tab; the host clears sessionStorage on logout. It caches successful
+  authentication, shared `configs` / `themes`, permissions, and other tab-scoped startup results.
+  Runtime config is the same across guest apps in one tab, so its cache key has no app path.
+  Authentication cache is removed on 401, login redirect, logout, and token mismatch. Cache keys
+  carry no schema version.
+- **Auth ownership**: `createEmsAuth` owns CAS login/logout URLs, deep-link return targets, and
+  auth-query cleanup; `EmsJsonApiClient` and `createEmsPermissions` consume the session directly
+  and clear it through `requireLogin` on 401. Guest apps keep only endpoint and route configuration.
 - **Portal preferences**: `beangle.ui.*` (written by the portal; read-only here, plus listeners).
 - **Portal workspace**: `beangle.ems.nav_tabs`, `beangle.ems.multi_tab`,
   `beangle.ems.nav_sticky_header` (owned by the host; declared here as constants so that neither
   side writes its own literals).
+- **Business context**: `beangle.ems.context.*` (cleared when switching profiles) and the shared
+  SDK project key `beangle.ems.context.project_id`. `utils/contextProfile` owns profile parsing,
+  URL `contextProfileId` handling, cache clearing, and project synchronization so every standalone
+  app follows one switch protocol. `openurp.cache.context.*` is cleared as well because the SDK
+  bases departments and semesters on the stored project id.

@@ -1,6 +1,8 @@
 import { onMounted, ref, type Ref } from 'vue'
 import { EMS_STORAGE_KEYS, EMS_URL_PARAMS } from '../contract'
 import { setEmsUrpSid } from './request'
+import { emsSessionCacheKey, readEmsSessionCache, removeEmsSessionCache, writeEmsSessionCache } from './sessionCache'
+import { buildEmsLoginServiceUrl, clearEmsAuthQueryParams } from './authNavigation'
 
 export interface EmsCurrentUser {
   name: string
@@ -58,6 +60,11 @@ export interface EmsFetchCasUserOptions {
   requireLogin?: boolean
 }
 
+interface CachedLogin<TUser extends EmsCurrentUser> {
+  token: string
+  user: TUser
+}
+
 export interface EmsAuth<TUser extends EmsCurrentUser = EmsCurrentUser> {
   currentUser: Ref<TUser | null>
   authReady: Ref<boolean>
@@ -79,6 +86,7 @@ export function createEmsAuth<TUser extends EmsCurrentUser = EmsCurrentUser>(opt
   const fetcher = options.fetcher ?? ((input, init) => globalThis.fetch(input, init))
   const sidName = options.sidName || defaultSidName
   const requireLoginOnInit = options.requireLoginOnInit !== false
+  const loginCacheKey = emsSessionCacheKey('login')
 
   const normalizePath = (path: string): string => {
     if (!path) return '/'
@@ -86,11 +94,15 @@ export function createEmsAuth<TUser extends EmsCurrentUser = EmsCurrentUser>(opt
     return prefixed.endsWith('/') ? prefixed : `${prefixed}/`
   }
 
-  const getServiceUrl = (): string => `${window.location.origin}${normalizePath(readValue(options.appBasePath))}`
+  const getAppRootUrl = (): string => `${window.location.origin}${normalizePath(readValue(options.appBasePath))}`
+
+  const getLoginServiceUrl = (): string => typeof window === 'undefined'
+    ? normalizePath(readValue(options.appBasePath))
+    : buildEmsLoginServiceUrl(window.location.href, readValue(options.appBasePath))
 
   const appendServiceParams = (url: string): string => {
     const nextUrl = new URL(url, window.location.origin)
-    nextUrl.searchParams.set('service', getServiceUrl())
+    nextUrl.searchParams.set('service', getLoginServiceUrl())
     nextUrl.searchParams.set('sid_name', sidName)
     return nextUrl.toString()
   }
@@ -130,6 +142,7 @@ export function createEmsAuth<TUser extends EmsCurrentUser = EmsCurrentUser>(opt
     },
 
     clearAuth(): void {
+      removeEmsSessionCache(loginCacheKey)
       if (typeof localStorage === 'undefined') return
       if (options.clearLocalStorageOnLogout) {
         localStorage.clear()
@@ -177,7 +190,7 @@ export function createEmsAuth<TUser extends EmsCurrentUser = EmsCurrentUser>(opt
         // Ignore logout transport errors and continue local cleanup.
       } finally {
         this.clearAuth()
-        const redirectUrl = encodeURIComponent(service || getServiceUrl())
+        const redirectUrl = encodeURIComponent(service || getAppRootUrl())
         window.location.href = `${readValue(options.casLogoutUrl)}?service=${redirectUrl}`
       }
     },
@@ -221,6 +234,7 @@ export function createEmsAuth<TUser extends EmsCurrentUser = EmsCurrentUser>(opt
         if ((data.authenticated || data.success) && data.user) {
           if (data.token) this.setToken(data.token)
           this.setUserInfo(data.user)
+          writeCachedLogin(data.user)
           return data.user
         }
 
@@ -230,15 +244,35 @@ export function createEmsAuth<TUser extends EmsCurrentUser = EmsCurrentUser>(opt
       }
     },
   }
+
+  function writeCachedLogin(user: TUser): void {
+    const token = sessionService.getToken()
+    if (!token) {
+      removeEmsSessionCache(loginCacheKey)
+      return
+    }
+    writeEmsSessionCache<CachedLogin<TUser>>(loginCacheKey, { token, user })
+  }
+
+  function readCachedLogin(): TUser | null {
+    const cached = readEmsSessionCache<CachedLogin<TUser>>(loginCacheKey, isCachedLogin<TUser>)
+    if (!cached) return null
+
+    const token = sessionService.getToken()
+    if (!token || cached.token !== token) {
+      removeEmsSessionCache(loginCacheKey)
+      return null
+    }
+
+    sessionService.setUserInfo(cached.user)
+    return cached.user
+  }
+
   setEmsUrpSid(() => sessionService.getToken())
 
   const currentUser = ref<TUser | null>(sessionService.getUserInfo()) as Ref<TUser | null>
   const authReady = ref(false)
   let authInitPromise: Promise<TUser | null> | null = null
-
-  const clearLoginQuery = () => {
-    window.history.replaceState(null, '', `${window.location.origin}${window.location.pathname}${window.location.hash}`)
-  }
 
   async function doInitializeAuth(): Promise<TUser | null> {
     const urlParams = new URLSearchParams(window.location.search)
@@ -249,7 +283,7 @@ export function createEmsAuth<TUser extends EmsCurrentUser = EmsCurrentUser>(opt
 
     if (urpSid) {
       currentUser.value = await sessionService.getUserInfoBySid(urpSid)
-      clearLoginQuery()
+      clearEmsAuthQueryParams()
       return currentUser.value
     }
 
@@ -257,8 +291,15 @@ export function createEmsAuth<TUser extends EmsCurrentUser = EmsCurrentUser>(opt
       sessionService.setToken(token)
       currentUser.value = { name: userName, code: userCode } as TUser
       sessionService.setUserInfo(currentUser.value)
-      clearLoginQuery()
+      writeCachedLogin(currentUser.value)
+      clearEmsAuthQueryParams()
       return currentUser.value
+    }
+
+    const cachedUser = readCachedLogin()
+    if (cachedUser) {
+      currentUser.value = cachedUser
+      return cachedUser
     }
 
     currentUser.value = await sessionService.fetchCasUser({}, { requireLogin: requireLoginOnInit })
@@ -321,4 +362,16 @@ function readValue(value: string | (() => string)): string {
 function isCrossOriginUrl(url: string): boolean {
   if (typeof window === 'undefined') return false
   return new URL(url, window.location.origin).origin !== window.location.origin
+}
+
+function isCachedLogin<TUser extends EmsCurrentUser>(value: unknown): value is CachedLogin<TUser> {
+  if (!isRecord(value) || !isRecord(value.user)) return false
+  return typeof value.token === 'string'
+    && value.token.length > 0
+    && typeof value.user.name === 'string'
+    && typeof value.user.code === 'string'
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

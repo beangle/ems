@@ -1,10 +1,13 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmsPermissions } from '../src/api/permissions'
+import { emsSessionCacheKey } from '../src/api/sessionCache'
 
 const F = (body: unknown) =>
   vi.fn(async () => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }))
 
 describe('createEmsPermissions', () => {
+  beforeEach(() => sessionStorage.clear())
+
   it('扁平资源数组：/{studentId}/{ws} 按路径尾部识别路由与资源', async () => {
     const permissions = createEmsPermissions({
       permissionsPath: '/permissions.json',
@@ -104,6 +107,31 @@ describe('createEmsPermissions', () => {
     expect(permissions.canRoute('/courses')).toBe(true) // fail-open
   })
 
+  it('session 直接提供 token、认证头与 401 跳登录', async () => {
+    const requireLogin = vi.fn()
+    const session = {
+      getToken: () => 'tok-1',
+      getAuthHeaders: () => ({ Authorization: 'Bearer tok-1' }),
+      requireLogin,
+    }
+    const getApiUrl = vi.fn((path: string, token?: string | null) => `${path}?sid=${token ?? ''}`)
+    const fetcher = vi.fn(async () => new Response('', { status: 401 }))
+    const permissions = createEmsPermissions({
+      permissionsPath: '/permissions.json',
+      getApiUrl,
+      session,
+      fetcher,
+    })
+
+    await permissions.initialize()
+
+    expect(getApiUrl).toHaveBeenCalledWith('/permissions.json', 'tok-1')
+    expect((fetcher.mock.calls[0][1] as RequestInit).headers).toMatchObject({
+      Authorization: 'Bearer tok-1',
+    })
+    expect(requireLogin).toHaveBeenCalled()
+  })
+
   it('ensureLoaded 幂等，只加载一次', async () => {
     const fetcher = F(['/{studentId}/courses'])
     const permissions = createEmsPermissions({
@@ -114,5 +142,57 @@ describe('createEmsPermissions', () => {
     await permissions.ensureLoaded()
     await permissions.ensureLoaded()
     expect(fetcher).toHaveBeenCalledTimes(1)
+  })
+
+  it('同一应用的两个实例共享 sessionStorage，第二个实例不再请求权限 JSON', async () => {
+    const fetcher = F(['/{studentId}/courses'])
+    const first = createEmsPermissions({
+      permissionsPath: '/permissions.json',
+      getApiUrl: (path) => path,
+      fetcher,
+    })
+    const second = createEmsPermissions({
+      permissionsPath: '/permissions.json',
+      getApiUrl: (path) => path,
+      fetcher,
+    })
+
+    await first.ensureLoaded()
+    await second.ensureLoaded()
+
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(second.canRoute('/courses')).toBe(true)
+    expect(sessionStorage.getItem('beangle.ems.session.permissions')).not.toBeNull()
+  })
+
+  it('权限缓存键使用可读的应用路径，并区分 channel', async () => {
+    const fetcher = F(['/{studentId}/courses'])
+    const path = '/api/edu/learning/permissions.json?channel=pc'
+    const permissions = createEmsPermissions({
+      permissionsPath: path,
+      getApiUrl: (permissionPath) => permissionPath,
+      fetcher,
+    })
+
+    await permissions.ensureLoaded()
+
+    expect(sessionStorage.getItem('beangle.ems.session.permissions.edu.learning.pc')).not.toBeNull()
+    expect(sessionStorage.getItem(emsSessionCacheKey('permissions', path))).toBeNull()
+  })
+
+  it('可关闭权限 sessionStorage 缓存', async () => {
+    const fetcher = F(['/{studentId}/courses'])
+    const options = {
+      permissionsPath: '/permissions.json',
+      getApiUrl: (path: string) => path,
+      fetcher,
+      sessionCache: false,
+    }
+
+    await createEmsPermissions(options).ensureLoaded()
+    await createEmsPermissions(options).ensureLoaded()
+
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(sessionStorage.length).toBe(0)
   })
 })

@@ -84,6 +84,7 @@ Guest app entry (works both under Wujie and standalone):
 import { createApp } from 'vue'
 import {
   bindPortalUiSync,
+  createEmsApp,
   createEmsAuth,
   createEmsPermissions,
   createEmsRuntimeConfig,
@@ -98,18 +99,36 @@ Root component: `MicroShell` under a micro-frontend, `AppShell` (from the `pc` e
 standalone — see the two forms in `src/App.vue`. For local debugging, open the app with `?micro=1`
 to take the micro-frontend shell.
 
+认证、路由时序和启动顺序统一交给 `createEmsApp`，应用只声明路由和配置：
+
+```ts
+registerWujieApp(createEmsApp({
+  loadRuntimeConfig,
+  initializeAuth,
+  isContentOnlyLocation,
+  createRouter: createAppRouter,
+  createApp: () => createApp(App),
+  initializeContext,
+  initializePermissions,
+}))
+```
+
 ## Modules
 
 | Module | Purpose |
 |---|---|
-| `api/auth` | CAS login / logout, `URP_SID`, token and user storage, session init |
+| `api/auth` | CAS login / logout, deep-link return URL, `URP_SID`, token and user storage, session init; successful authentication is reused from tab-scoped sessionStorage and cleared on 401 / logout |
+| `api/authNavigation` | CAS login service URL (preserves in-app path and business query) and auth-query cleanup |
 | `api/permissions` | Consumes platform-owned permissions (maintained in the portal, no app-side table): flat resource array or route tree → `canRoute` / `can`, fail-open by default |
-| `api/runtimeConfig` | `configs.json` / `themes.json` → `ems_base`, `cas_*`, theme, logo |
+| `api/runtimeConfig` | `configs.json` / `themes.json` → `ems_base`, `cas_*`, theme, logo; successful responses are cached in tab-scoped sessionStorage |
 | `api/request` | Shared request client: base URL, Bearer / `URP_SID`, cross-origin detection |
-| `api/jsonapi` | JSON:API client `EmsJsonApiClient`: document / error types, `page[...]` / `filter[...]` queries, 401/302 to login, blob download, plus document flattening (`unwrapResource` / `unwrapOne` / `unwrapMany`) |
+| `api/jsonapi` | JSON:API client `EmsJsonApiClient`: document / error types, `page[...]` / `filter[...]` queries, 401/302 to login (clears local session first), `postJson`, blob download, plus document flattening (`unwrapResource` / `unwrapOne` / `unwrapMany`) |
+| `api/sessionCache` | Same-origin Wujie tabs share `beangle.ems.session.*` results (auth, configs, themes, permissions, students, ...) to avoid duplicate JSON requests during guest-app startup |
 | `api/qrLogin` + `useQrLogin` | CAS QR login (kiosk): QR code, SSE subscription, polling fallback |
 | `utils/microApp` | `isWujieMicroApp` / `registerWujieApp` (mount timing) |
+| `utils/app` | `createEmsApp`: unified startup order (config → auth → router after URL cleanup → context/permissions → mount) |
 | `utils/portalUi` | Portal locale / theme / font size sync (Wujie bus + storage + custom events) |
+| `utils/contextProfile` | Parse `profiles.json`, resolve the active business profile, sync `project_id`, clear context caches, and reload with `?contextProfileId=` |
 | `contract` | Host ↔ guest contract constants |
 
 ## Out of scope

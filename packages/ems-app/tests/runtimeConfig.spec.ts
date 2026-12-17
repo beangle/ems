@@ -1,15 +1,21 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createEmsRuntimeConfig,
   loadEmsRuntimeConfigs,
   emsThemeConfigPath,
   sharesSessionHost,
 } from '../src/api/runtimeConfig'
+import { emsSessionCacheKey } from '../src/api/sessionCache'
 
 const ok = (body: unknown) =>
   vi.fn(async () => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }))
 
 describe('loadEmsRuntimeConfigs', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+
   it('加载 appConfig 与默认主题配置', async () => {
     const appFetcher = ok({ ems_base: 'http://ems.example.com' })
     const themeFetcher = ok({ primaryColor: '#fff' })
@@ -28,6 +34,53 @@ describe('loadEmsRuntimeConfigs', () => {
     expect(result.appConfig).toEqual({ ems_base: 'http://ems.example.com' })
     expect(result.themeConfig).toEqual({ primaryColor: '#fff' })
     expect(themeUrl).toBe(`http://api.example.com${emsThemeConfigPath}`)
+  })
+
+  it('同一 sessionStorage 命中后不再请求 configs / themes', async () => {
+    const fetcher = vi.fn(async (input: string) => {
+      const body = input.includes('/configs.json')
+        ? { ems_base: 'http://ems.example.com' }
+        : { primaryColor: '#fff' }
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    })
+    const load = () => loadEmsRuntimeConfigs({
+      appConfigPath: '/api/edu/learning/configs.json',
+      apiBaseUrl: 'http://api.example.com',
+      fetcher: fetcher as unknown as typeof fetch,
+    })
+
+    const first = await load()
+    const second = await load()
+
+    expect(second).toEqual(first)
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(sessionStorage.getItem('beangle.ems.session.configs')).not.toBeNull()
+    expect(sessionStorage.getItem('beangle.ems.session.themes')).not.toBeNull()
+  })
+
+  it('清理旧版带 URL 或路径的配置缓存键', async () => {
+    const configUrl = 'http://api.example.com/api/edu/learning/configs.json'
+    sessionStorage.setItem(emsSessionCacheKey('configs', configUrl), JSON.stringify({ ems_base: 'old' }))
+    sessionStorage.setItem(
+      emsSessionCacheKey('configs', 'api.edu.learning'),
+      JSON.stringify({ ems_base: 'legacy' }),
+    )
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ ems_base: 'new' }), { status: 200 }))
+
+    const result = await loadEmsRuntimeConfigs({
+      appConfigPath: '/api/edu/learning/configs.json',
+      apiBaseUrl: 'http://api.example.com',
+      themeConfigPath: null,
+      fetcher: fetcher as unknown as typeof fetch,
+    })
+
+    expect(result.appConfig).toEqual({ ems_base: 'new' })
+    expect(sessionStorage.getItem(emsSessionCacheKey('configs', configUrl))).toBeNull()
+    expect(sessionStorage.getItem(emsSessionCacheKey('configs', 'api.edu.learning'))).toBeNull()
+    expect(sessionStorage.getItem('beangle.ems.session.configs')).not.toBeNull()
   })
 
   it('themeConfigPath 为 null 时跳过主题加载', async () => {
@@ -58,6 +111,7 @@ describe('loadEmsRuntimeConfigs', () => {
     })
     expect(result.appConfig).toBeNull()
     expect(warn).not.toHaveBeenCalled()
+    expect(sessionStorage.length).toBe(0)
   })
 
   it('网络异常时降级为 null 并告警', async () => {

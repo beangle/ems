@@ -1,4 +1,10 @@
 import { computed, ref, type Ref } from 'vue'
+import {
+  emsSessionCacheKey,
+  readEmsSessionCache,
+  removeEmsSessionCache,
+  writeEmsSessionCache,
+} from './sessionCache'
 
 /**
  * 前端权限集成（通用）。
@@ -42,6 +48,12 @@ export interface EmsRoutePermission {
 /** 扁平资源数组中的一项：已授权的 API 资源（相对 `api_base` 的路径，如 `/{studentId}/courses`）。 */
 export type EmsPermissionResource = string
 
+export interface EmsPermissionSession {
+  getToken(): string | null
+  getAuthHeaders(): Record<string, string>
+  requireLogin(redirectUrl?: string): void
+}
+
 export interface EmsPermissionsOptions {
   /** 权限接口路径（相对 API 根的路径，如 `/api/edu/learning/permissions.json`）。 */
   permissionsPath: string
@@ -62,8 +74,14 @@ export interface EmsPermissionsOptions {
   getAuthHeaders?: () => Record<string, string>
   /** 401 时触发登录跳转。 */
   requireLogin?: (redirectUrl?: string) => void
+  /** 直接复用应用认证会话；显式的 getToken/getAuthHeaders/requireLogin 优先。 */
+  session?: EmsPermissionSession
   fetcher?: typeof fetch
   warn?: (message: string, error: unknown) => void
+  /** 是否将权限结果缓存到当前顶层 Tab 共享的 sessionStorage；默认 true。 */
+  sessionCache?: boolean
+  /** 自定义缓存键（可带前缀）；默认由 permissionsPath 生成。 */
+  sessionCacheKey?: string | (() => string | null | undefined)
 }
 
 export interface EmsPermissions {
@@ -94,6 +112,30 @@ export function createEmsPermissions(options: EmsPermissionsOptions): EmsPermiss
   const rawResourceList = ref<EmsPermissionResource[]>([])
   const loaded = ref(false)
   const failed = ref(false)
+  let initPromise: Promise<void> | null = null
+
+  const resolveSessionCacheKey = (): string | null => {
+    if (options.sessionCache === false) return null
+    const custom = typeof options.sessionCacheKey === 'function'
+      ? options.sessionCacheKey()
+      : options.sessionCacheKey
+    const key = custom?.trim()
+    if (key) return key
+
+    const cacheKey = permissionsCacheKey(options.permissionsPath)
+    removeEmsSessionCache(emsSessionCacheKey('permissions', options.permissionsPath))
+    return cacheKey
+  }
+
+  const applyPayload = (data: unknown): void => {
+    if (Array.isArray(data) && typeof data[0] === 'string') {
+      rawResourceList.value = data as EmsPermissionResource[]
+      rawPermissions.value = []
+    } else {
+      rawPermissions.value = Array.isArray(data) ? (data as EmsRoutePermission[]) : []
+      rawResourceList.value = []
+    }
+  }
 
   const isGrantAll = (): boolean =>
     typeof options.grantAll === 'function' ? options.grantAll() : !!options.grantAll
@@ -188,35 +230,42 @@ export function createEmsPermissions(options: EmsPermissionsOptions): EmsPermiss
     return false
   }
 
-  const initialize = async (): Promise<void> => {
-    if (loaded.value) return
+  const doInitialize = async (): Promise<void> => {
     if (isGrantAll()) {
       loaded.value = true
       return
     }
+
+    const cacheKey = resolveSessionCacheKey()
+    const cached = cacheKey ? readEmsSessionCache(cacheKey, Array.isArray) : null
+    if (cached) {
+      applyPayload(cached)
+      loaded.value = true
+      return
+    }
+
     try {
+      const token = options.getToken ? options.getToken() : (options.session?.getToken() ?? null)
       const url = options.getApiUrl
-        ? options.getApiUrl(options.permissionsPath, options.getToken?.() ?? null)
+        ? options.getApiUrl(options.permissionsPath, token)
         : options.permissionsPath
       const headers = options.isCrossOriginUrl?.(url)
         ? { Accept: 'application/json' }
-        : (options.getAuthHeaders?.() ?? {})
+        : (options.getAuthHeaders?.() ?? options.session?.getAuthHeaders() ?? {})
       const response = await fetcher(url, {
         method: 'GET',
         credentials: 'include',
         headers,
         cache: 'no-store',
       })
-      if (response.status === 401) options.requireLogin?.()
+      if (response.status === 401) {
+        if (options.requireLogin) options.requireLogin()
+        else options.session?.requireLogin()
+      }
       if (!response.ok) throw new Error(`permissions (${response.status})`)
       const data = (await response.json()) as unknown
-      if (Array.isArray(data) && typeof data[0] === 'string') {
-        rawResourceList.value = data as EmsPermissionResource[]
-        rawPermissions.value = []
-      } else {
-        rawPermissions.value = Array.isArray(data) ? (data as EmsRoutePermission[]) : []
-        rawResourceList.value = []
-      }
+      applyPayload(data)
+      if (cacheKey && Array.isArray(data)) writeEmsSessionCache(cacheKey, data)
     } catch (error) {
       ;(options.warn ?? ((message, e) => console.warn(message, e)))(
         '[permissions] 权限接口加载失败，前台暂不隐藏功能',
@@ -228,9 +277,31 @@ export function createEmsPermissions(options: EmsPermissionsOptions): EmsPermiss
     }
   }
 
+  const initialize = (): Promise<void> => {
+    if (loaded.value) return Promise.resolve()
+    if (!initPromise) {
+      initPromise = doInitialize().finally(() => {
+        initPromise = null
+      })
+    }
+    return initPromise
+  }
+
   const ensureLoaded = async (): Promise<void> => {
     if (!loaded.value) await initialize()
   }
 
   return { canRoute, can, initialize, ensureLoaded, loaded }
+}
+
+function permissionsCacheKey(path: string): string {
+  const baseUrl = typeof window === 'undefined' ? 'http://localhost' : window.location.origin
+  const url = new URL(path, baseUrl)
+  const segments = url.pathname.replace(/\.json$/i, '').split('/').filter(Boolean)
+  const apiIndex = segments.indexOf('api')
+  const scope = apiIndex >= 0 ? segments.slice(apiIndex + 1) : segments
+  if (scope.at(-1) === 'permissions') scope.pop()
+
+  const channel = url.searchParams.get('channel')?.trim()
+  return emsSessionCacheKey('permissions', scope.join('.'), channel)
 }
