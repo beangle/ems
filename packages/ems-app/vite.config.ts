@@ -23,7 +23,7 @@ export default defineConfig({
       fileName: (format, entryName) => `${entryName}.js`,
       cssFileName: 'index',
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [
         '@beangle/bui-vue',
         'vue',

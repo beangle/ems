@@ -6,4 +6,10 @@ allowBuilds:
   esbuild: true
 
 minimumReleaseAgeExclude:
-  - '@beangle/bui-vue@0.0.5 || 0.0.6'
+  - '@beangle/bui-vue@0.0.5 || 0.0.6 || 0.0.7 || 0.0.8-dev.20261217110752'
+  - '@volar/language-core@2.4.34'
+  - '@volar/language-service@2.4.34'
+  - '@volar/source-map@2.4.34'
+  - '@volar/typescript@2.4.34'
+  - '@vue/language-core@3.4.3'
+  - vue-tsc@3.4.3

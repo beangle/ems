@@ -66,6 +66,7 @@ test: {
 | `@beangle/ems-app` | session, permissions, runtime config, request client, micro-app, portal UI sync, QR login, contract constants, `MicroShell` | `vue`, `vue-router` |
 | `@beangle/ems-app/pc` | `AppShell` plus locale / theme / fullscreen switches | `tdesign-vue-next`, `tdesign-icons-vue-next` (optional peers) |
 | `@beangle/ems-app/styles/base.css` | Guest-app document baseline (zeroes `html` / `body` margin and padding) | — |
+| `@beangle/ems-app/styles/page-shell.css` | Shared page/shell boundary contract for `.micro-shell`, `.page` and `.data-panel` | — |
 | `@beangle/ems-app/styles/app-shell.css` | `AppShell` style source | — |
 
 `dist/index.css` already includes the document baseline, `AppShell` styles and the `SideNav`

@@ -1,4 +1,5 @@
 import './styles/base.css'
+import './styles/page-shell.css'
 
 /**
  * 主入口：端无关的 EMS 应用接入层（PC 与移动端都可引用）。
