@@ -94,6 +94,39 @@ describe('createEmsPermissions', () => {
     expect(permissions.can('/exams', 'exams')).toBe(true)
   })
 
+  it('权限为空数组时 fail-open，不隐藏功能', async () => {
+    const permissions = createEmsPermissions({
+      permissionsPath: '/permissions.json',
+      getApiUrl: (path) => path,
+      fetcher: F([]),
+    })
+    await permissions.initialize()
+    expect(permissions.canRoute('/courses')).toBe(true)
+    expect(permissions.can('/exams', 'exams')).toBe(true)
+  })
+
+  it('缓存空权限数组时仍 fail-open，且不重复请求', async () => {
+    const firstFetcher = F([])
+    const first = createEmsPermissions({
+      permissionsPath: '/permissions.json',
+      getApiUrl: (path) => path,
+      fetcher: firstFetcher,
+    })
+    await first.initialize()
+
+    const secondFetcher = F(['/{studentId}/courses'])
+    const second = createEmsPermissions({
+      permissionsPath: '/permissions.json',
+      getApiUrl: (path) => path,
+      fetcher: secondFetcher,
+    })
+    await second.initialize()
+
+    expect(secondFetcher).not.toHaveBeenCalled()
+    expect(second.canRoute('/courses')).toBe(true)
+    expect(second.can('/exams', 'exams')).toBe(true)
+  })
+
   it('401 时触发 requireLogin', async () => {
     const requireLogin = vi.fn()
     const permissions = createEmsPermissions({

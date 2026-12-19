@@ -20,6 +20,8 @@ export * from './api/sessionCache'
 
 export * from './utils/microApp'
 export * from './utils/app'
+export * from './utils/menu'
+export * from './utils/router'
 export * from './utils/portalUi'
 export * from './utils/contextProfile'
 

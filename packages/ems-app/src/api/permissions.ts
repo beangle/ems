@@ -36,7 +36,7 @@ import {
  *   `/{studentId}/courses` 尾部命中 `courses`，即视为路由 `/courses` 与资源 key `courses`
  *   可访问（`canRoute`/`can` 均生效），无需后端为子功能页单独下发 route。
  *
- * 容错策略：权限接口尚未部署或请求失败时 fail-open（不隐藏任何功能），
+ * 容错策略：权限接口尚未部署、请求失败或返回空数组时 fail-open（不隐藏任何功能），
  * 避免权限服务抖动导致整个前端不可用；后端始终是最终访问控制方。
  */
 
@@ -140,8 +140,10 @@ export function createEmsPermissions(options: EmsPermissionsOptions): EmsPermiss
   const isGrantAll = (): boolean =>
     typeof options.grantAll === 'function' ? options.grantAll() : !!options.grantAll
 
+  const isEmpty = computed(() => rawPermissions.value.length === 0 && rawResourceList.value.length === 0)
+
   /** 后端未给数据或加载失败时，前端全部放行（仅用于显示，非安全边界）。 */
-  const grantAll = computed(() => isGrantAll() || failed.value || !loaded.value)
+  const grantAll = computed(() => isGrantAll() || failed.value || !loaded.value || isEmpty.value)
 
   const routeAliases: Array<[RegExp, string]> = (options.routeAliases || []).map(
     ([pattern, target]) => [typeof pattern === 'string' ? new RegExp(pattern) : pattern, target],

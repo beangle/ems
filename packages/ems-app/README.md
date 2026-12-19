@@ -128,6 +128,8 @@ registerWujieApp(createEmsApp({
 | `api/qrLogin` + `useQrLogin` | CAS QR login (kiosk): QR code, SSE subscription, polling fallback |
 | `utils/microApp` | `isWujieMicroApp` / `registerWujieApp` (mount timing) |
 | `utils/app` | `createEmsApp`: unified startup order (config → auth → router after URL cleanup → context/permissions → mount) |
+| `utils/router` | `createEmsPermissionGuard` / `installEmsPermissionGuard` (contentOnly skip, home/fallback routing, app-specific fallback callback) and `createEmsLocationResolver` (base-path aware contentOnly/kiosk location checks) |
+| `utils/menu` | Permission-aware `filterEmsMenus` / `collectEmsMenuLeaves` / `resolveEmsActiveMenuPath`; menu data and route-to-permission mapping stay in each app |
 | `utils/portalUi` | Portal locale / theme / font size sync (Wujie bus + storage + custom events) |
 | `utils/contextProfile` | Parse `profiles.json`, resolve the active business profile, sync `project_id`, clear context caches, and reload with `?contextProfileId=` |
 | `contract` | Host ↔ guest contract constants |
