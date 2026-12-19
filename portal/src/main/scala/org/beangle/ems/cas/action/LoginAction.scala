@@ -229,7 +229,7 @@ class LoginAction(securityManager: WebSecurityManager, ticketRegistry: TicketReg
   private def renderMfa(viewModel: MfaLoginViewModel): View = {
     response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate")
     response.setHeader("Pragma", "no-cache")
-    response.setHeader("Referrer-Policy", "no-referrer")
+    response.setHeader("Referrer-Policy", "same-origin")
     csrfDefender.addToken(request, response)
     put("mfa", viewModel)
     put("setting", setting)
