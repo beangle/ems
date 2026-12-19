@@ -1,26 +1,13 @@
 /**
  * 子应用页面与壳层的公共边界契约。
  *
- * 门户（Wujie）已经在内容区留白，子应用嵌入时不再叠加第二层边距；
- * 独立运行时左右留 2px。列表页的 .data-panel 直接贴齐页面边界，
- * 不保留外框和圆角，只留底部贯穿线。
+ * .page 统一提供 8px 留白；列表页的 .data-panel 不保留外框和圆角，
+ * 只留底部贯穿线。
  *
  * 应用只需定义自己的 .page / .data-panel 视觉样式，不要在各仓库重复定义这些规则。
  */
-.micro-shell > .page {
-  padding: 0;
-}
-
 .page {
-  padding: 8px 4px 24px;
-}
-
-.page:has(> .data-panel) {
-  padding: 0 2px;
-}
-
-.micro-shell > .page:has(> .data-panel) {
-  padding: 0;
+  padding: 8px;
 }
 
 .page:has(> .data-panel) > .data-panel {
