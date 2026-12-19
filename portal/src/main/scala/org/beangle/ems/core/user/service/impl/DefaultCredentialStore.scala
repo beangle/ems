@@ -30,7 +30,7 @@ class DefaultCredentialStore extends DBCredentialStore {
   var userService: UserService = uninitialized
 
   override def getPassword(principal: Any): Option[String] = {
-    userService.getActivePassword(Principals.getName(principal))
+    userService.get(Principals.getName(principal)).flatMap(u => Option(u.password))
   }
 
   override def updatePassword(principal: Any, rawPassword: String): Unit = {

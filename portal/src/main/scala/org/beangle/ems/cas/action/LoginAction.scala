@@ -282,7 +282,10 @@ class LoginAction(securityManager: WebSecurityManager, ticketRegistry: TicketReg
   @ignore
   private def handleAuthError(e: AuthenticationException, username: String,
                               req: HttpServletRequest, service: String): View = {
-    var msg = casService.getMesage(e)
+    var msg = e match {
+      case _: CredentialExpiredException => "密码已过期，无法登录，请联系管理员重置密码"
+      case _ => casService.getMesage(e)
+    }
     if (e.isInstanceOf[BadCredentialException]) {
       val fc = loginRetryService.incFailCount(username, WebClient.get(req))
       if (fc < loginRetryService.maxAuthTries) {

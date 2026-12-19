@@ -27,7 +27,7 @@ import org.beangle.ids.service.{LoginRetryService, UserMobileProvider}
 import org.beangle.ids.service.UserMobileProvider.MobileInfo
 import org.beangle.ems.core.security.service.{EmsMfaPolicy, MfaPreferenceStore}
 import org.beangle.notify.sms.{Mobile, SmsResponse, SmsSender, User}
-import org.beangle.security.authc.{AuthenticationException, Authenticator, BadCredentialException, DefaultAccount}
+import org.beangle.security.authc.{AuthenticationException, Authenticator, BadCredentialException, CredentialExpiredException, DefaultAccount}
 import org.beangle.security.context.SecurityContext
 import org.beangle.security.mfa.{MfaSecretCipher, TotpSecretGenerator, TotpService}
 import org.beangle.security.session.{DefaultSession, Session}
@@ -124,9 +124,11 @@ class MfaLoginFlowTest extends AnyFunSuite, Matchers {
 
   private class FakeSecurityManager(var password: String) extends WebSecurityManager {
     var logins = 0
+    var expired = false
     authenticator = new Authenticator {
       override def authenticate(token: org.beangle.security.authc.AuthenticationToken): org.beangle.security.authc.Account = {
-        if token.credential.toString == password then new DefaultAccount("alice", "Alice")
+        if expired then throw new CredentialExpiredException("密码过期", token)
+        else if token.credential.toString == password then new DefaultAccount("alice", "Alice")
         else throw new BadCredentialException("密码错误", token, null)
       }
     }
@@ -372,6 +374,15 @@ class MfaLoginFlowTest extends AnyFunSuite, Matchers {
     f.securityManager.logins should be(0)
     f.retry.fails should be(1)
     result.error.isDefined should be(true)
+  }
+
+  test("expired password shows an actionable message without counting a failure") {
+    val f = new Fixture(enabled = true, Set(MfaMethod.Totp), required = true)
+    f.securityManager.expired = true
+    val result = f.loginAttempt()
+    f.securityManager.logins should be(0)
+    f.retry.fails should be(0)
+    result.error should be(Some("密码已过期，无法登录，请联系管理员重置密码"))
   }
 
   test("totp success creates exactly one session and challenge cannot be replayed") {
