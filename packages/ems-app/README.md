@@ -114,6 +114,36 @@ registerWujieApp(createEmsApp({
 }))
 ```
 
+### 移动端预设
+
+移动端应用统一使用以下封装，避免各自复制认证、权限和匿名访问策略（`@openurp/sdk-vue` 会原样再导出）：
+
+```ts
+const auth = createEmsMobileAuth({ appBasePath, casAuthLoginUrl, casLoginUrl, casLogoutUrl })
+const permissions = createEmsMobilePermissions({
+  permissionsPath: '/api/edu/teaching/permissions.json',
+  resourcePrefix: '/api/edu/teaching',
+  routeAliases,
+  getApiUrl,
+  isCrossOriginUrl,
+  session: auth.sessionService,
+})
+
+const lifecycle = createEmsMobileApp({
+  auth,
+  permissions,
+  initializeAuth: () => initializeAuth(),
+  createRouter: createAppRouter,
+  createApp: () => createApp(App),
+})
+```
+
+- `createEmsMobileAuth`：未登录初始化不强跳 CAS，且不接收 `logoutUrl`，退出统一走 `casLogoutUrl`。
+- `createEmsMobilePermissions`：未指定时自动补 `channel=mobile`，默认不缓存权限结果，避免旧的空数组缓存导致持续 fail-open。
+- `createEmsMobileApp`：默认 `allowAnonymous`，仅在已登录时加载权限。
+- `installEmsMobilePermissionGuard`：未登录跳过权限守卫，登录后按 `canRoute` 拦截。
+- `useEmsAccess`：组合 `authReady`、`currentUser` 与 `permissions.loaded`，提供 `canRoute` / `can` / `filterMenus`。
+
 ## Modules
 
 | Module | Purpose |
@@ -128,6 +158,7 @@ registerWujieApp(createEmsApp({
 | `api/qrLogin` + `useQrLogin` | CAS QR login (kiosk): QR code, SSE subscription, polling fallback |
 | `utils/microApp` | `isWujieMicroApp` / `registerWujieApp` (mount timing) |
 | `utils/app` | `createEmsApp`: unified startup order (config → auth → router after URL cleanup → context/permissions → mount) |
+| `mobile` | 移动端预设：`createEmsMobileAuth` / `createEmsMobilePermissions` / `createEmsMobileApp` / `installEmsMobilePermissionGuard` / `useEmsAccess` |
 | `utils/router` | `createEmsPermissionGuard` / `installEmsPermissionGuard` (contentOnly skip, home/fallback routing, app-specific fallback callback) and `createEmsLocationResolver` (base-path aware contentOnly/kiosk location checks) |
 | `utils/menu` | Permission-aware `filterEmsMenus` / `collectEmsMenuLeaves` / `resolveEmsActiveMenuPath`; menu data and route-to-permission mapping stay in each app |
 | `utils/portalUi` | Portal locale / theme / font size sync (Wujie bus + storage + custom events) |

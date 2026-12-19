@@ -40,6 +40,9 @@ share no code, only the constants described in `ems-shell-contract.md`.
 - Main entry (`.`): platform neutral, only `vue` + `vue-router`; `tdesign-*` are optional peers,
   so a mobile app (vant and friends) is never forced to install tdesign.
 - `./pc`: PC standalone shell (`AppShell`, three switches, `app-shell.css`), tdesign only.
+- Main entry mobile presets (`src/mobile.ts`): `createEmsMobileAuth` / `createEmsMobilePermissions` /
+  `createEmsMobileApp` / `installEmsMobilePermissionGuard` / `useEmsAccess`; they own anonymous startup,
+  no-cache mobile permissions, and entry gating without adding mobile UI dependencies.
 - Rule: a component that fits one platform only goes into its own entry, never the main one.
 
 ## State and storage

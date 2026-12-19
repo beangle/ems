@@ -24,6 +24,7 @@ export * from './utils/menu'
 export * from './utils/router'
 export * from './utils/portalUi'
 export * from './utils/contextProfile'
+export * from './mobile'
 
 export { useQrLogin } from './composables/useQrLogin'
 export type { UseQrLogin, UseQrLoginOptions } from './composables/useQrLogin'
