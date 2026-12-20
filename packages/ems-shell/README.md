@@ -123,6 +123,7 @@ pnpm --filter @beangle/ems-shell package    # → release/ems-shell-{version}.zi
 - **iframe 标签的 URL 与标题**保持打开时的原值，不跟随 iframe 内页内跳转更新。
 - **标签过多时不做** chevron 滚动、「全部标签」列表等扩展；仅横向滚动，不鼓励多开标签。
 - **无界子应用缓存**：壳层只强刷入口文档（`wujieFetchNoStore`，门户默认开启），子应用自身的请求按自己的 `Cache-Control` 走，不再被强制 `no-store`。
+- **权限会话缓存**：保留 `beangle.ems.session.permissions*` 供 Wujie 菜单复用；门户整页刷新和 Wujie 标签刷新时只清理该前缀，普通菜单切换不复位。
 
 用户操作说明见 [docs/tabs-user-guide.md](./docs/tabs-user-guide.md)。
 

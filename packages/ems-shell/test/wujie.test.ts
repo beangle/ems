@@ -2,6 +2,7 @@ import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { isWujieEntryRequest } from '../src/js/wujie.js';
 import { tabsProto } from '../src/js/nav/tabs.js';
+import { EMS_PERMISSIONS_SESSION_KEY_PREFIX, NAV_TABS_SESSION_KEY } from '../src/js/constants.js';
 
 describe('isWujieEntryRequest', () => {
   const entry = 'http://localhost:8080/edu/learning/clazzes?_=1726620000000';
@@ -128,5 +129,59 @@ describe('startWujieAppForTab 的 fetch 策略', () => {
       cache: 'force-cache',
     });
     assert.equal(calls[0].init.cache, 'force-cache');
+  });
+});
+
+describe('refreshNavTab 的权限缓存策略', () => {
+  it('刷新 Wujie 标签前只清除权限缓存并重建子应用', () => {
+    const g = globalThis as Record<string, unknown>;
+    const previousStorage = g.sessionStorage;
+    const data = new Map<string, string>();
+    g.sessionStorage = {
+      get length() {
+        return data.size;
+      },
+      key(i: number) {
+        return [...data.keys()][i] ?? null;
+      },
+      getItem(key: string) {
+        return data.get(key) ?? null;
+      },
+      setItem(key: string, value: string) {
+        data.set(key, String(value));
+      },
+      removeItem(key: string) {
+        data.delete(key);
+      },
+      clear() {
+        data.clear();
+      },
+    };
+    try {
+      data.set(EMS_PERMISSIONS_SESSION_KEY_PREFIX + '.edu.learning', '[]');
+      data.set(NAV_TABS_SESSION_KEY, '{"tabs":[]}');
+      const started: unknown[][] = [];
+      const that = {
+        workspace: {
+          openSeq: 0,
+          tabs: {
+            t1: { url: '/edu/learning/grades', openMode: 'wujie', appName: 'app_1_tab_1', seq: 1 },
+          },
+        },
+        resolveNavAbsoluteUrl: (url: string) => 'http://app.example.com' + url,
+        startWujieAppForTab: (...args: unknown[]) => {
+          started.push(args);
+        },
+        activateNavTab: () => undefined,
+      };
+
+      tabsProto.refreshNavTab.call(that, 't1');
+
+      assert.equal(data.has(EMS_PERMISSIONS_SESSION_KEY_PREFIX + '.edu.learning'), false);
+      assert.equal(data.get(NAV_TABS_SESSION_KEY), '{"tabs":[]}');
+      assert.equal(started.length, 1);
+    } finally {
+      g.sessionStorage = previousStorage;
+    }
   });
 });

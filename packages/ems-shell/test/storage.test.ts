@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   clearAllLocalStorage,
   clearContextLocalStorage,
+  clearPermissionSessionCache,
   fontSizeToCss,
   loadThemeFromLocal,
   normalizeUiFontSize,
@@ -21,9 +22,11 @@ import {
 } from '../src/js/storage.js';
 import {
   EMS_CONTEXT_STORAGE_PREFIX,
+  EMS_PERMISSIONS_SESSION_KEY_PREFIX,
   FONT_SIZE_STORAGE_KEY,
   LOCALE_STORAGE_KEY,
   NAV_MULTI_TAB_STORAGE_KEY,
+  NAV_TABS_SESSION_KEY,
   THEME_MODE_STORAGE_KEY,
   THEME_STORAGE_KEY,
 } from '../src/js/constants.js';
@@ -31,6 +34,27 @@ import {
 describe('storage preferences', () => {
   beforeEach(() => {
     global.localStorage = {
+      _data: {},
+      get length() {
+        return Object.keys(this._data).length;
+      },
+      key(i) {
+        return Object.keys(this._data)[i] ?? null;
+      },
+      getItem(k) {
+        return this._data[k] ?? null;
+      },
+      setItem(k, v) {
+        this._data[k] = String(v);
+      },
+      removeItem(k) {
+        delete this._data[k];
+      },
+      clear() {
+        this._data = {};
+      },
+    };
+    global.sessionStorage = {
       _data: {},
       get length() {
         return Object.keys(this._data).length;
@@ -98,6 +122,29 @@ describe('storage preferences', () => {
     assert.equal(localStorage.getItem(THEME_MODE_STORAGE_KEY), 'dark');
     assert.equal(localStorage.getItem('beangle.ems.multi_tab'), null);
     assert.equal(localStorage.getItem('other.app'), null);
+  });
+
+  it('clearPermissionSessionCache removes only permission cache keys', () => {
+    sessionStorage.setItem(EMS_PERMISSIONS_SESSION_KEY_PREFIX, 'legacy');
+    sessionStorage.setItem(EMS_PERMISSIONS_SESSION_KEY_PREFIX + '.edu.learning', '[]');
+    sessionStorage.setItem(EMS_PERMISSIONS_SESSION_KEY_PREFIX + '.edu.learning.pc', '[]');
+    sessionStorage.setItem(EMS_PERMISSIONS_SESSION_KEY_PREFIX + '.%2Fapi%2Fedu%2Flearning%2Fpermissions', '[]');
+    sessionStorage.setItem(NAV_TABS_SESSION_KEY, '{"tabs":[]}');
+    sessionStorage.setItem('beangle.ems.session.configs', '{}');
+    sessionStorage.setItem(EMS_PERMISSIONS_SESSION_KEY_PREFIX + 'Extra', 'keep');
+
+    clearPermissionSessionCache();
+
+    assert.equal(sessionStorage.getItem(EMS_PERMISSIONS_SESSION_KEY_PREFIX), null);
+    assert.equal(sessionStorage.getItem(EMS_PERMISSIONS_SESSION_KEY_PREFIX + '.edu.learning'), null);
+    assert.equal(sessionStorage.getItem(EMS_PERMISSIONS_SESSION_KEY_PREFIX + '.edu.learning.pc'), null);
+    assert.equal(
+      sessionStorage.getItem(EMS_PERMISSIONS_SESSION_KEY_PREFIX + '.%2Fapi%2Fedu%2Flearning%2Fpermissions'),
+      null,
+    );
+    assert.equal(sessionStorage.getItem(NAV_TABS_SESSION_KEY), '{"tabs":[]}');
+    assert.equal(sessionStorage.getItem('beangle.ems.session.configs'), '{}');
+    assert.equal(sessionStorage.getItem(EMS_PERMISSIONS_SESSION_KEY_PREFIX + 'Extra'), 'keep');
   });
 
   it('saveThemeToLocal and loadThemeFromLocal use beangle.ui.theme', () => {

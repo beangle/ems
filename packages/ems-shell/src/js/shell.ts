@@ -7,6 +7,7 @@ import { config } from './config.js';
 import {
   clearAllLocalStorage,
   clearContextLocalStorage,
+  clearPermissionSessionCache,
   clearThemeFromLocal,
   fontSizeToCss,
   getLocal,
@@ -369,6 +370,8 @@ export function restoreNav(): void {
   if (!nav || typeof n.phase1ResolvePortalBootstrap !== 'function') {
     return;
   }
+  // 门户整页刷新/重新进入时丢弃子应用权限缓存；菜单点击与标签切换不经过这里。
+  clearPermissionSessionCache();
   const boot = n.phase1ResolvePortalBootstrap() as {
     initMenuLoc?: { app?: { app?: { id?: string | number }; id?: string | number }; menu?: { openMode?: string } };
     menuHref?: string;

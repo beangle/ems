@@ -110,3 +110,36 @@
 ### 备注
 
 入口强刷只保证拿到新的入口 HTML；入口引用的静态资源带内容 hash，可长期缓存。因此部署侧仍需为 `index.html` 配置 `no-cache`（或依赖 `wujieFetchNoStore` 的 `_=` 时间戳），`/assets/*` 建议 `public, max-age=31536000, immutable`。
+
+## 权限会话缓存刷新：刷新时失效，菜单切换复用
+
+### 决策
+
+**保留 Wujie 子应用写入的 `beangle.ems.session.permissions*` 权限缓存；门户整页刷新和 Wujie 标签刷新时由壳层清理该前缀，普通菜单点击与标签切换不清理。**
+
+### 背景
+
+每个 Wujie 菜单标签都是独立的子应用实例。若不保留权限缓存，每次从菜单新开标签都会重新请求子应用的 `permissions.json`。但权限缓存完全不过期时，后台调整资源授权后，用户刷新门户仍可能读到旧权限，表现为菜单或页面列缺失。
+
+### 当前行为
+
+| 场景 | 行为 |
+|------|------|
+| 门户整页刷新（F5）/重新进入 | `restoreNav` 在恢复标签前清理 `beangle.ems.session.permissions` 及其 `.` 后缀键；恢复的各子应用按需重新请求一次权限 |
+| 刷新 Wujie 标签（双击、右键或工具栏刷新） | 重建该标签前清理权限缓存；该标签重新初始化并请求权限 |
+| 菜单点击、标签切换、关闭后重开 | 不清理，继续复用当前顶层 Tab 的权限缓存 |
+| 退出登录、切换 profile | 沿用既有 `sessionStorage.clear()` 或应用侧清理逻辑 |
+
+### 边界
+
+- 只匹配 `beangle.ems.session.permissions` 和 `beangle.ems.session.permissions.*`，不能调用 `sessionStorage.clear()`，以免删除 `beangle.ems.nav_tabs`、认证、配置、学生与学期缓存。
+- `sessionStorage` 按顶层浏览器 Tab 隔离；其他浏览器标签页需各自刷新。
+- 清理存储不会更新已经挂载的其他 Wujie 实例的内存状态；需要刷新对应标签或整页刷新门户。
+- 权限缓存键由 `@beangle/ems-app` 的 `createEmsPermissions` 生成；若其 key 前缀变更，必须同步修改 `src/js/constants.ts` 的契约常量。
+
+### 相关代码
+
+- 契约常量：`src/js/constants.ts` → `EMS_PERMISSIONS_SESSION_KEY_PREFIX`
+- 清理实现：`src/js/storage.ts` → `clearPermissionSessionCache`
+- 门户整页刷新入口：`src/js/shell.ts` → `restoreNav`
+- Wujie 标签刷新入口：`src/js/nav/tabs.ts` → `refreshNavTab`

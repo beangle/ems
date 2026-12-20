@@ -13,7 +13,12 @@ import {
   NAV_WORKSPACE_HOME_TAB_ID,
 } from '../constants.js';
 import { closeMobileSidebar } from '../layout.js';
-import { getStoredFontSize, getStoredLocale, getStoredThemeMode } from '../storage.js';
+import {
+  clearPermissionSessionCache,
+  getStoredFontSize,
+  getStoredLocale,
+  getStoredThemeMode,
+} from '../storage.js';
 import { isWujieEntryRequest, resolveWujieRuntime } from '../wujie.js';
 
 /** 多标签生命周期、恢复、打开菜单、无界挂载 */
@@ -252,6 +257,7 @@ export const tabsProto = {
           }
         }
       } else if (openMode === NAV_OPENMODE_WUJIE && tab.appName) {
+        clearPermissionSessionCache();
         var seq = ++this.workspace.openSeq;
         tab.seq = seq;
         this.startWujieAppForTab(this, tabId, seq, tab.appName, url);

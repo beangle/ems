@@ -1,6 +1,9 @@
 /** sessionStorage 键：嵌入工作台 iframe/wujie 多标签快照 */
 export const NAV_TABS_SESSION_KEY = 'beangle.ems.nav_tabs';
 
+/** 契约前缀：Wujie 子应用权限会话缓存（@beangle/ems-app createEmsPermissions 写入；变更需两端同步） */
+export const EMS_PERMISSIONS_SESSION_KEY_PREFIX = 'beangle.ems.session.permissions';
+
 /** localStorage 键：导航栏与外观偏好 */
 export const NAV_STICKY_HEADER_STORAGE_KEY = 'beangle.ems.nav_sticky_header';
 /** localStorage：工作台多标签（true）/ 单槽（false）；缺省为多标签 */

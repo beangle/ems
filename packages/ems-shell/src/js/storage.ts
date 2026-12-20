@@ -1,6 +1,7 @@
 import {
   BEANGLE_UI_STORAGE_PREFIX,
   EMS_CONTEXT_STORAGE_PREFIX,
+  EMS_PERMISSIONS_SESSION_KEY_PREFIX,
   FONT_SIZE_CHANGE_EVENT,
   FONT_SIZE_STORAGE_KEY,
   LOCALE_CHANGE_EVENT,
@@ -248,6 +249,30 @@ export function clearAllLocalStorage(): void {
     }
     for (const key of keys) {
       localStorage.removeItem(key);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * 清除 Wujie 子应用共享的权限会话缓存，保留工作台标签、认证、配置等其他 sessionStorage 数据。
+ * 权限缓存由 @beangle/ems-app 的 createEmsPermissions 写入，键形如：
+ * `beangle.ems.session.permissions`、`beangle.ems.session.permissions.edu.learning[.pc]`。
+ */
+export function clearPermissionSessionCache(): void {
+  if (typeof sessionStorage === 'undefined') return;
+  try {
+    const keys: string[] = [];
+    const prefixWithDot = EMS_PERMISSIONS_SESSION_KEY_PREFIX + '.';
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const key = sessionStorage.key(i);
+      if (key != null && (key === EMS_PERMISSIONS_SESSION_KEY_PREFIX || key.startsWith(prefixWithDot))) {
+        keys.push(key);
+      }
+    }
+    for (const key of keys) {
+      sessionStorage.removeItem(key);
     }
   } catch {
     /* ignore */
