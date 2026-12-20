@@ -52,8 +52,10 @@ share no code, only the constants described in `ems-shell-contract.md`.
   the same top-level tab; the host clears sessionStorage on logout. It caches successful
   authentication, shared `configs` / `themes`, permissions, and other tab-scoped startup results.
   Runtime config is the same across guest apps in one tab, so its cache key has no app path.
-  Authentication cache is removed on 401, login redirect, logout, and token mismatch. Cache keys
-  carry no schema version.
+  Authentication and permission caches are bound to the session token and are not reused after a
+  token change. On 401, login redirect, and logout, `clearAuth()` removes all
+  `beangle.ems.session.*` entries (standalone parity with the host's `sessionStorage.clear()`).
+  Cache keys carry no schema version.
 - **Auth ownership**: `createEmsAuth` owns CAS login/logout URLs, deep-link return targets, and
   auth-query cleanup; `EmsJsonApiClient` and `createEmsPermissions` consume the session directly
   and clear it through `requireLogin` on 401. Guest apps keep only endpoint and route configuration.

@@ -26,7 +26,7 @@ export const EMS_STORAGE_KEYS = {
 /**
  * 同源 Wujie 子应用之间共享的 sessionStorage 前缀。
  *
- * 宿主退出登录时执行 `sessionStorage.clear()`，因此这里不另设版本号或清理接口。
+ * 宿主退出登录时执行 `sessionStorage.clear()`；独立部署由 `clearAuth()` 清理该前缀下的缓存。
  */
 export const EMS_SESSION_STORAGE_PREFIX = 'beangle.ems.session.'
 

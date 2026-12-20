@@ -38,6 +38,7 @@ import {
  *
  * 容错策略：权限接口尚未部署、请求失败或返回空数组时 fail-open（不隐藏任何功能），
  * 避免权限服务抖动导致整个前端不可用；后端始终是最终访问控制方。
+ * 权限结果缓存与当前会话 token 绑定；token 变化或退出登录后不会复用旧权限。
  */
 
 export interface EmsRoutePermission {
@@ -78,7 +79,7 @@ export interface EmsPermissionsOptions {
   session?: EmsPermissionSession
   fetcher?: typeof fetch
   warn?: (message: string, error: unknown) => void
-  /** 是否将权限结果缓存到当前顶层 Tab 共享的 sessionStorage；默认 true。 */
+  /** 是否将权限结果缓存到当前顶层 Tab 共享的 sessionStorage；默认 true，仅在有会话 token 时生效。 */
   sessionCache?: boolean
   /** 自定义缓存键（可带前缀）；默认由 permissionsPath 生成。 */
   sessionCacheKey?: string | (() => string | null | undefined)
@@ -98,6 +99,11 @@ export interface EmsPermissions {
   ensureLoaded(): Promise<void>
   /** 是否已尝试加载（成功或失败）。 */
   readonly loaded: Ref<boolean>
+}
+
+interface CachedPermissions {
+  token: string
+  data: unknown[]
 }
 
 /**
@@ -125,6 +131,11 @@ export function createEmsPermissions(options: EmsPermissionsOptions): EmsPermiss
     const cacheKey = permissionsCacheKey(options.permissionsPath)
     removeEmsSessionCache(emsSessionCacheKey('permissions', options.permissionsPath))
     return cacheKey
+  }
+
+  const getSessionToken = (): string | null => {
+    const token = options.getToken ? options.getToken() : (options.session?.getToken() ?? null)
+    return token?.trim() ? token : null
   }
 
   const applyPayload = (data: unknown): void => {
@@ -238,16 +249,20 @@ export function createEmsPermissions(options: EmsPermissionsOptions): EmsPermiss
       return
     }
 
+    const token = getSessionToken()
     const cacheKey = resolveSessionCacheKey()
-    const cached = cacheKey ? readEmsSessionCache(cacheKey, Array.isArray) : null
-    if (cached) {
-      applyPayload(cached)
+    const usableCacheKey = token ? cacheKey : null
+    if (cacheKey && !token) removeEmsSessionCache(cacheKey)
+
+    const cached = usableCacheKey ? readEmsSessionCache<CachedPermissions>(usableCacheKey, isCachedPermissions) : null
+    if (cached && cached.token === token) {
+      applyPayload(cached.data)
       loaded.value = true
       return
     }
+    if (cached && usableCacheKey) removeEmsSessionCache(usableCacheKey)
 
     try {
-      const token = options.getToken ? options.getToken() : (options.session?.getToken() ?? null)
       const url = options.getApiUrl
         ? options.getApiUrl(options.permissionsPath, token)
         : options.permissionsPath
@@ -267,7 +282,9 @@ export function createEmsPermissions(options: EmsPermissionsOptions): EmsPermiss
       if (!response.ok) throw new Error(`permissions (${response.status})`)
       const data = (await response.json()) as unknown
       applyPayload(data)
-      if (cacheKey && Array.isArray(data)) writeEmsSessionCache(cacheKey, data)
+      if (usableCacheKey && token && Array.isArray(data)) {
+        writeEmsSessionCache<CachedPermissions>(usableCacheKey, { token, data })
+      }
     } catch (error) {
       ;(options.warn ?? ((message, e) => console.warn(message, e)))(
         '[permissions] 权限接口加载失败，前台暂不隐藏功能',
@@ -294,6 +311,14 @@ export function createEmsPermissions(options: EmsPermissionsOptions): EmsPermiss
   }
 
   return { canRoute, can, initialize, ensureLoaded, loaded }
+}
+
+function isCachedPermissions(value: unknown): value is CachedPermissions {
+  return typeof value === 'object'
+    && value !== null
+    && !Array.isArray(value)
+    && typeof (value as { token?: unknown }).token === 'string'
+    && Array.isArray((value as { data?: unknown }).data)
 }
 
 function permissionsCacheKey(path: string): string {

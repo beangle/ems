@@ -110,6 +110,7 @@ describe('createEmsPermissions', () => {
     const first = createEmsPermissions({
       permissionsPath: '/permissions.json',
       getApiUrl: (path) => path,
+      getToken: () => 'token-1',
       fetcher: firstFetcher,
     })
     await first.initialize()
@@ -118,6 +119,7 @@ describe('createEmsPermissions', () => {
     const second = createEmsPermissions({
       permissionsPath: '/permissions.json',
       getApiUrl: (path) => path,
+      getToken: () => 'token-1',
       fetcher: secondFetcher,
     })
     await second.initialize()
@@ -182,11 +184,13 @@ describe('createEmsPermissions', () => {
     const first = createEmsPermissions({
       permissionsPath: '/permissions.json',
       getApiUrl: (path) => path,
+      getToken: () => 'token-1',
       fetcher,
     })
     const second = createEmsPermissions({
       permissionsPath: '/permissions.json',
       getApiUrl: (path) => path,
+      getToken: () => 'token-1',
       fetcher,
     })
 
@@ -198,12 +202,73 @@ describe('createEmsPermissions', () => {
     expect(sessionStorage.getItem('beangle.ems.session.permissions')).not.toBeNull()
   })
 
+  it('token 变化时不复用旧账号的权限缓存', async () => {
+    const firstFetcher = F(['/{studentId}/courses'])
+    const first = createEmsPermissions({
+      permissionsPath: '/permissions.json',
+      getApiUrl: (path) => path,
+      getToken: () => 'token-a',
+      fetcher: firstFetcher,
+    })
+    await first.initialize()
+    expect(first.canRoute('/courses')).toBe(true)
+
+    const secondFetcher = F(['/{studentId}/exams'])
+    const second = createEmsPermissions({
+      permissionsPath: '/permissions.json',
+      getApiUrl: (path) => path,
+      getToken: () => 'token-b',
+      fetcher: secondFetcher,
+    })
+    await second.initialize()
+
+    expect(secondFetcher).toHaveBeenCalledTimes(1)
+    expect(second.canRoute('/exams')).toBe(true)
+    expect(second.canRoute('/courses')).toBe(false)
+  })
+
+  it('无会话 token 时不读写权限缓存', async () => {
+    const fetcher = F(['/{studentId}/courses'])
+    const options = {
+      permissionsPath: '/permissions.json',
+      getApiUrl: (path: string) => path,
+      fetcher,
+    }
+
+    await createEmsPermissions(options).initialize()
+    await createEmsPermissions(options).initialize()
+
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(sessionStorage.length).toBe(0)
+  })
+
+  it('旧版裸数组权限缓存会被丢弃并重新请求', async () => {
+    sessionStorage.setItem(
+      'beangle.ems.session.permissions',
+      JSON.stringify(['/public/course-stats']),
+    )
+    const fetcher = F(['/{studentId}/courses'])
+    const permissions = createEmsPermissions({
+      permissionsPath: '/permissions.json',
+      getApiUrl: (path) => path,
+      getToken: () => 'token-1',
+      fetcher,
+    })
+
+    await permissions.initialize()
+
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(permissions.canRoute('/courses')).toBe(true)
+    expect(permissions.canRoute('/public/course-stat')).toBe(false)
+  })
+
   it('权限缓存键使用可读的应用路径，并区分 channel', async () => {
     const fetcher = F(['/{studentId}/courses'])
     const path = '/api/edu/learning/permissions.json?channel=pc'
     const permissions = createEmsPermissions({
       permissionsPath: path,
       getApiUrl: (permissionPath) => permissionPath,
+      getToken: () => 'token-1',
       fetcher,
     })
 

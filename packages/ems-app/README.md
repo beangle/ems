@@ -148,13 +148,13 @@ const lifecycle = createEmsMobileApp({
 
 | Module | Purpose |
 |---|---|
-| `api/auth` | CAS login / logout, deep-link return URL, `URP_SID`, token and user storage, session init; successful authentication is reused from tab-scoped sessionStorage and cleared on 401 / logout |
+| `api/auth` | CAS login / logout, deep-link return URL, `URP_SID`, token and user storage, session init; successful authentication is reused from tab-scoped sessionStorage; `clearAuth()` clears all `beangle.ems.session.*` entries on 401 / logout |
 | `api/authNavigation` | CAS login service URL (preserves in-app path and business query) and auth-query cleanup |
-| `api/permissions` | Consumes platform-owned permissions (maintained in the portal, no app-side table): flat resource array or route tree → `canRoute` / `can`, fail-open by default |
+| `api/permissions` | Consumes platform-owned permissions (maintained in the portal, no app-side table): flat resource array or route tree → `canRoute` / `can`, fail-open by default; tab-scoped cache is bound to the session token |
 | `api/runtimeConfig` | `configs.json` / `themes.json` → `ems_base`, `cas_*`, theme, logo; successful responses are cached in tab-scoped sessionStorage |
 | `api/request` | Shared request client: base URL, Bearer / `URP_SID`, cross-origin detection |
 | `api/jsonapi` | JSON:API client `EmsJsonApiClient`: document / error types, `page[...]` / `filter[...]` queries, 401/302 to login (clears local session first), `postJson`, blob download, plus document flattening (`unwrapResource` / `unwrapOne` / `unwrapMany`) |
-| `api/sessionCache` | Same-origin Wujie tabs share `beangle.ems.session.*` results (auth, configs, themes, permissions, students, ...) to avoid duplicate JSON requests during guest-app startup |
+| `api/sessionCache` | Same-origin Wujie tabs share `beangle.ems.session.*` results (auth, configs, themes, permissions, students, ...) to avoid duplicate JSON requests during guest-app startup; `clearEmsSessionCache` removes the EMS prefix |
 | `api/qrLogin` + `useQrLogin` | CAS QR login (kiosk): QR code, SSE subscription, polling fallback |
 | `utils/microApp` | `isWujieMicroApp` / `registerWujieApp` (mount timing) |
 | `utils/app` | `createEmsApp`: unified startup order (config → auth → router after URL cleanup → context/permissions → mount) |

@@ -43,9 +43,10 @@ Cross-page cases (multiple Wujie instances) fall back to the `storage` event or 
 Same-origin Wujie instances under one top-level tab share `sessionStorage`. Guest apps use
 `beangle.ems.session.*` for startup results such as successful authentication, runtime
 configuration, `permissions`, and `students`, so opening a second menu of the same app can reuse
-the first menu's JSON. Only successful results are cached. The authentication entry is removed on
-401, login redirect, logout, and token mismatch. Keys do not carry a schema version. The host's
-logout path calls `sessionStorage.clear()`, which clears all of them.
+the first menu's JSON. Only successful results are cached. Permission results carry the session
+token and are not reused after a token change. On 401, login redirect, and logout, guest-side
+`clearAuth()` removes all `beangle.ems.session.*` entries; the host's logout path also calls
+`sessionStorage.clear()`. Keys do not carry a schema version.
 
 ## Business-context cache prefix
 

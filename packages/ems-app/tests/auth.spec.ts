@@ -96,14 +96,23 @@ describe('createEmsAuth 初始化', () => {
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
 
-  it('clearAuth 同时清理认证 sessionStorage', () => {
+  it('clearAuth 清理 EMS 会话缓存，但保留其他 sessionStorage 数据', () => {
     sessionStorage.setItem(loginCacheKey, JSON.stringify({
       token: 'token-1',
       user: { name: '张三', code: '2024001' },
     }))
+    sessionStorage.setItem(
+      emsSessionCacheKey('permissions', 'qos.evaluation'),
+      JSON.stringify(['/public/course-stats']),
+    )
+    sessionStorage.setItem(emsSessionCacheKey('configs'), '{"app_name":"demo"}')
+    sessionStorage.setItem('other', 'value')
 
     createAuth().sessionService.clearAuth()
     expect(sessionStorage.getItem(loginCacheKey)).toBeNull()
+    expect(sessionStorage.getItem(emsSessionCacheKey('permissions', 'qos.evaluation'))).toBeNull()
+    expect(sessionStorage.getItem(emsSessionCacheKey('configs'))).toBeNull()
+    expect(sessionStorage.getItem('other')).toBe('value')
   })
 
   it('URP_SID 登录成功后只清理认证参数，保留业务查询串', async () => {

@@ -1,7 +1,13 @@
 import { onMounted, ref, type Ref } from 'vue'
 import { EMS_STORAGE_KEYS, EMS_URL_PARAMS } from '../contract'
 import { setEmsUrpSid } from './request'
-import { emsSessionCacheKey, readEmsSessionCache, removeEmsSessionCache, writeEmsSessionCache } from './sessionCache'
+import {
+  clearEmsSessionCache,
+  emsSessionCacheKey,
+  readEmsSessionCache,
+  removeEmsSessionCache,
+  writeEmsSessionCache,
+} from './sessionCache'
 import { buildEmsLoginServiceUrl, clearEmsAuthQueryParams } from './authNavigation'
 
 export interface EmsCurrentUser {
@@ -142,7 +148,7 @@ export function createEmsAuth<TUser extends EmsCurrentUser = EmsCurrentUser>(opt
     },
 
     clearAuth(): void {
-      removeEmsSessionCache(loginCacheKey)
+      clearEmsSessionCache()
       if (typeof localStorage === 'undefined') return
       if (options.clearLocalStorageOnLogout) {
         localStorage.clear()

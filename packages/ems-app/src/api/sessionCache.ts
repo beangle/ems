@@ -5,7 +5,7 @@ export type EmsSessionCacheValidator<T> = (value: unknown) => value is T
 /**
  * 生成共享 sessionStorage 缓存键。
  *
- * 不添加 schema 版本；同源 Wujie 子应用读取同一份数据，宿主退出时统一清空。
+ * 不添加 schema 版本；同源 Wujie 子应用读取同一份数据，退出登录时统一清空。
  */
 export function emsSessionCacheKey(...parts: Array<string | number | null | undefined>): string {
   const suffix = parts
@@ -79,6 +79,20 @@ export function removeEmsSessionCache(key: string): void {
   if (!storage || !storageKey) return
   try {
     storage.removeItem(storageKey)
+  } catch {
+    /* ignore */
+  }
+}
+
+/** 清理所有 EMS 共享 sessionStorage 缓存，不影响同源页面的其他会话数据。 */
+export function clearEmsSessionCache(): void {
+  const storage = getSessionStorage()
+  if (!storage) return
+  try {
+    for (let index = storage.length - 1; index >= 0; index -= 1) {
+      const key = storage.key(index)
+      if (key?.startsWith(EMS_SESSION_STORAGE_PREFIX)) storage.removeItem(key)
+    }
   } catch {
     /* ignore */
   }

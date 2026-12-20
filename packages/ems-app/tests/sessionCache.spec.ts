@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   EMS_SESSION_STORAGE_PREFIX,
+  clearEmsSessionCache,
   emsSessionCacheKey,
   loadEmsSessionCache,
   readEmsSessionCache,
@@ -48,6 +49,17 @@ describe('EMS sessionStorage 缓存', () => {
 
     removeEmsSessionCache(key)
     expect(sessionStorage.getItem(key)).toBeNull()
+    expect(sessionStorage.getItem('other')).toBe('value')
+  })
+
+  it('可清理所有 EMS 会话缓存，不影响其他 sessionStorage 数据', () => {
+    writeEmsSessionCache(emsSessionCacheKey('permissions', 'qos.evaluation'), ['/clazz'])
+    writeEmsSessionCache(emsSessionCacheKey('configs'), { app_name: 'demo' })
+    sessionStorage.setItem('other', 'value')
+
+    clearEmsSessionCache()
+
+    expect(sessionStorage.length).toBe(1)
     expect(sessionStorage.getItem('other')).toBe('value')
   })
 })
