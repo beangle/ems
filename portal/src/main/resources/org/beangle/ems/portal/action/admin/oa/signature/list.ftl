@@ -1,7 +1,6 @@
 [@b.grid items=signatures var="signature"]
   [@b.gridbar]
-    var m = bar.addMenu("上传",action.add());
-    m.addItem("从其他数据源中同步",action.method('uploadDbSetting'));
+    bar.addItem("上传",action.add());
     bar.addItem("更新",action.edit());
     bar.addItem("批量下载",action.multi("download",null,null,"_blank"));
     bar.addItem("${b.text("action.delete")}",action.remove("确认删除?"));

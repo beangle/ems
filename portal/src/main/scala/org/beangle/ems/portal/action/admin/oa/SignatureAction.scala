@@ -19,24 +19,19 @@ package org.beangle.ems.portal.action.admin.oa
 
 import jakarta.servlet.http.Part
 import org.beangle.commons.activation.MediaTypes
-import org.beangle.commons.codec.binary.Base64
 import org.beangle.commons.collection.Collections
 import org.beangle.commons.file.zip.Zipper
 import org.beangle.commons.io.{Files, IOs}
 import org.beangle.commons.lang.{Strings, SystemInfo}
 import org.beangle.ems.app.EmsApp
-import org.beangle.ems.core.config.model.{Credential, Db}
 import org.beangle.ems.core.config.service.DomainService
 import org.beangle.ems.core.oa.model.Signature
 import org.beangle.ems.core.user.model.{Depart, User}
 import org.beangle.ems.core.user.service.UserService
-import org.beangle.jdbc.ds.{AesEncryptor, DataSourceFactory}
-import org.beangle.jdbc.engine.{Drivers, UrlFormat}
-import org.beangle.jdbc.query.JdbcExecutor
 import org.beangle.she.webmvc.RestfulAction
 import org.beangle.webmvc.view.{Stream, View}
 
-import java.io.{ByteArrayInputStream, File, FileOutputStream, InputStream}
+import java.io.{File, FileOutputStream, InputStream}
 import java.time.{Instant, LocalDate}
 import scala.compiletime.uninitialized
 
@@ -126,60 +121,5 @@ class SignatureAction extends RestfulAction[Signature] {
     Files.travel(docRoot, f => f.delete())
     docRoot.delete()
     Stream(zipFile).cleanup { () => zipFile.delete() }
-  }
-
-  def uploadDbSetting(): View = {
-    val domain = domainService.getDomain
-    val dbs = entityDao.findBy(classOf[Db], "domain", domain)
-    val credentials = entityDao.findBy(classOf[Credential], "domain", domain)
-    put("dbs", dbs)
-    put("credentials", credentials)
-    forward()
-  }
-
-  def uploadFromDb(): View = {
-    val db = entityDao.get(classOf[Db], getIntId("db"))
-    val credential = entityDao.get(classOf[Credential], getIntId("credential"))
-    val sql = get("sql").get
-    val key = get("key").orNull
-    val username = credential.username
-    val password = new AesEncryptor(key).decrypt(credential.password)
-
-    val dsf = new DataSourceFactory
-    dsf.user = username
-    dsf.password = password
-    dsf.driver = db.driver
-    dsf.url = db.url match
-      case None =>
-        val driverInfo = Drivers.get(db.driver).get
-        Class.forName(driverInfo.className)
-        val format = driverInfo.urlformats.head
-        val params =
-          Map("host" -> db.serverName, "port" -> db.portNumber.toString, "database_name" -> db.databaseName,
-            "server_name" -> db.serverName) ++ db.properties
-        "jdbc:" + db.driver + ":" + new UrlFormat(format).fill(params)
-      case Some(url) => url
-    dsf.props.put("url", dsf.url)
-    dsf.init()
-    val ds = dsf.getObject
-
-    val jdbcExecutor = new JdbcExecutor(ds)
-    val dataIter = jdbcExecutor.iterate(sql)
-    var count = 0
-    dataIter.foreach { data =>
-      val code = data(0).toString
-      var contents = data(1).toString
-      userService.get(code) foreach { user =>
-        val exists = entityDao.findBy(classOf[Signature], "user", user)
-        val sig = if exists.isEmpty then new Signature(user) else exists.head
-        contents = Strings.substringAfter(contents, ";base64,")
-        val bytes = Base64.decode(contents)
-        upload(sig, new ByteArrayInputStream(bytes), "png")
-        entityDao.saveOrUpdate(sig)
-        count += 1
-      }
-    }
-    dsf.destroy()
-    redirect("search", s"导入更新${count}个签名")
   }
 }
