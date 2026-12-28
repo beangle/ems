@@ -28,7 +28,6 @@ import org.beangle.ems.core.oa.model.*
 import org.beangle.ems.core.oa.service.FlowService
 import org.beangle.ems.core.user.model.User
 import org.beangle.webmvc.annotation.{mapping, param, response}
-import org.beangle.webmvc.context.ActionContext
 import org.beangle.webmvc.support.{ActionSupport, ServletSupport}
 import scala.compiletime.uninitialized
 
@@ -102,7 +101,7 @@ class FlowWS(entityDao: EntityDao) extends ActionSupport, ServletSupport {
   }
 
   private def convertProcess(process: FlowProcess) = {
-    given context: Context = JsonAPI.context(ActionContext.current.params)
+    given context: Context = new Context
 
     context.filters.include(classOf[FlowProcess], "id", "businessKey", "flow", "startAt", "endAt", "status", "tasks")
     context.filters.include(classOf[FlowTask], "id", "name", "idx", "assignee", "assignees", "startAt", "endAt", "comments", "attachments", "dataJson", "status")
@@ -114,7 +113,7 @@ class FlowWS(entityDao: EntityDao) extends ActionSupport, ServletSupport {
   }
 
   private def convertFlow(docs: Iterable[Flow], hasDetail: Boolean): JsonObject = {
-    given context: Context = JsonAPI.context(ActionContext.current.params)
+    given context: Context = new Context
 
     if (hasDetail) {
       context.filters.include(classOf[Flow], "id", "name", "code", "activities", "envJson")

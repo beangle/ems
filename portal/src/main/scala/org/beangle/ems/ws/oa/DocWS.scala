@@ -24,8 +24,9 @@ import org.beangle.data.json.JsonAPI.Context
 import org.beangle.ems.app.EmsApp
 import org.beangle.ems.core.config.service.{AppService, DomainService}
 import org.beangle.ems.core.oa.model.Doc
+import org.beangle.security.authc.AuthenticationException
+import org.beangle.security.context.SecurityContext
 import org.beangle.webmvc.annotation.{mapping, param, response}
-import org.beangle.webmvc.context.ActionContext
 import org.beangle.webmvc.support.{ActionSupport, ServletSupport}
 import org.beangle.webmvc.view.{Stream, View}
 
@@ -45,6 +46,7 @@ class DocWS(entityDao: EntityDao) extends ActionSupport, ServletSupport {
   @mapping(value = "{app}/{category}")
   @response
   def list(@param("app") app: String, @param("category") category: String): AnyRef = {
+    ensureLogin()
     val query = buildQuery(category)
     app match {
       case "all" => query.where("doc.app.domain=:domain", domainService.getDomain)
@@ -71,6 +73,7 @@ class DocWS(entityDao: EntityDao) extends ActionSupport, ServletSupport {
 
   @mapping(value = "{id}")
   def info(@param("id") id: String): View = {
+    ensureLogin()
     val doc = entityDao.get(classOf[Doc], id.toLong)
     val p = EmsApp.getBlobRepository().uri(doc.filePath).toString
     if p.startsWith("http") then redirect(to(p), "")
@@ -78,10 +81,21 @@ class DocWS(entityDao: EntityDao) extends ActionSupport, ServletSupport {
   }
 
   private def convert(docs: Iterable[Doc]): JsonObject = {
-    given context: Context = JsonAPI.context(ActionContext.current.params)
+    given context: Context = new Context
 
     context.filters.include(classOf[Doc], "id", "name", "updatedAt", "url")
     val resources = docs.map { g => JsonAPI.create(g, "") }
     JsonAPI.newJson(resources)
+  }
+
+  private def ensureLogin(): Unit = {
+    val loggedIn = try {
+      SecurityContext.get.isValid
+    } catch {
+      case _: NoSuchElementException => false
+    }
+    if (!loggedIn) {
+      throw new AuthenticationException("Unauthorized", null)
+    }
   }
 }
