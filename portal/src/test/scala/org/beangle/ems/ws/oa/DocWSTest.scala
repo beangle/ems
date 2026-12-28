@@ -25,9 +25,10 @@ import org.beangle.ems.core.config.service.DomainService
 import org.beangle.ems.core.oa.model.Doc
 import org.beangle.ems.core.user.model.User
 import org.beangle.ems.ws.WsTestSupport
-import org.beangle.security.authc.{AuthenticationException, DefaultAccount}
+import org.beangle.security.authc.DefaultAccount
 import org.beangle.security.context.SecurityContext
 import org.beangle.security.session.{DefaultSession, Session}
+import org.beangle.webmvc.view.StatusView
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
@@ -40,16 +41,15 @@ class DocWSTest extends AnyFunSuite, Matchers {
     val action = new DocWS(entityDao(null))
     action.domainService = domainService
 
-    an[AuthenticationException] should be thrownBy {
-      WsTestSupport.withContext(Map.empty, "/api/platform/oa/docs/all/1") {
-        action.list("all", "1")
-      }
+    val listResult = WsTestSupport.withContext(Map.empty, "/api/platform/oa/docs/all/1") {
+      action.list("all", "1")
     }
-    an[AuthenticationException] should be thrownBy {
-      WsTestSupport.withContext(Map.empty, "/api/platform/oa/docs/1") {
-        action.info("1")
-      }
+    assertUnauthorized(listResult)
+
+    val infoResult = WsTestSupport.withContext(Map.empty, "/api/platform/oa/docs/1") {
+      action.info("1")
     }
+    assertUnauthorized(infoResult)
   }
 
   test("ignore request fields that try to include uploadBy and user openid") {
@@ -98,6 +98,17 @@ class DocWSTest extends AnyFunSuite, Matchers {
   private def session: Session = {
     new DefaultSession("sid", new DefaultAccount("alice", "Alice"), Instant.now,
       new Session.Agent("test", "127.0.0.1", "test"), 1800)
+  }
+
+  private def assertUnauthorized(result: Any): Unit = {
+    result match {
+      case view: StatusView =>
+        view.status shouldBe 401
+        val body = view.body.asInstanceOf[JsonObject]
+        body.getInt("code") shouldBe 401
+        body.getString("msg") shouldBe "Unauthorized"
+      case other => fail(s"expected StatusView, got $other")
+    }
   }
 
   private def domainService: DomainService = new DomainService {
