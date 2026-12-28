@@ -26,7 +26,6 @@ import org.beangle.ems.core.config.service.{AppService, DomainService}
 import org.beangle.ems.core.oa.model.{Doc, Notice, NoticeStatus}
 import org.beangle.she.webmvc.JsonAPISupport
 import org.beangle.webmvc.annotation.{mapping, param, response}
-import org.beangle.webmvc.context.ActionContext
 import org.beangle.webmvc.support.ActionSupport
 
 import java.time.LocalDate
@@ -82,7 +81,7 @@ class NoticeWS(entityDao: EntityDao) extends ActionSupport, JsonAPISupport {
   }
 
   private def convert(notices: Iterable[Notice]): JsonObject = {
-    given context: Context = JsonAPI.context(ActionContext.current.params)
+    given context: Context = new Context
 
     context.filters.include(classOf[Notice], "id", "title", "createdAt", "popup", "sticky", "docs", "issuer")
     context.filters.include(classOf[Doc], "id", "name", "url")
