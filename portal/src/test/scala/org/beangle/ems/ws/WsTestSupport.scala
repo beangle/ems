@@ -19,7 +19,6 @@ package org.beangle.ems.ws
 
 import jakarta.servlet.http.{HttpServletRequest, HttpServletResponse}
 import org.beangle.commons.lang.ScopedContext
-import org.beangle.security.context.SecurityContext
 import org.beangle.webmvc.context.ActionContext
 
 import java.io.{PrintWriter, StringWriter}
@@ -85,14 +84,11 @@ object WsTestSupport {
       }).asInstanceOf[HttpServletResponse]
   }
 
-  def withContext[T](params: Map[String, Any], uri: String, securityContext: Option[SecurityContext] = None)(body: => T): T = {
+  def withContext[T](params: Map[String, Any], uri: String)(body: => T): T = {
     val request = new FakeRequest(params.collect { case (k, v) => k -> v.toString }, uri).proxy
     val response = new FakeResponse().proxy
     val context = new ActionContext(request, response, null, params, false, Nil)
-    ScopedContext.runWith(ActionContext.key -> context) {
-      securityContext.foreach(SecurityContext.set)
-      body
-    }
+    ScopedContext.runWith(ActionContext.key -> context)(body)
   }
 
   private def defaultValue(clazz: Class[?]): AnyRef = {

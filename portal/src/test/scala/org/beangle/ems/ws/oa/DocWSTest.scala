@@ -25,10 +25,6 @@ import org.beangle.ems.core.config.service.DomainService
 import org.beangle.ems.core.oa.model.Doc
 import org.beangle.ems.core.user.model.User
 import org.beangle.ems.ws.WsTestSupport
-import org.beangle.security.authc.DefaultAccount
-import org.beangle.security.context.SecurityContext
-import org.beangle.security.session.{DefaultSession, Session}
-import org.beangle.webmvc.view.StatusView
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
@@ -37,22 +33,7 @@ import java.time.Instant
 
 class DocWSTest extends AnyFunSuite, Matchers {
 
-  test("reject anonymous requests") {
-    val action = new DocWS(entityDao(null))
-    action.domainService = domainService
-
-    val listResult = WsTestSupport.withContext(Map.empty, "/api/platform/oa/docs/all/1") {
-      action.list("all", "1")
-    }
-    assertUnauthorized(listResult)
-
-    val infoResult = WsTestSupport.withContext(Map.empty, "/api/platform/oa/docs/1") {
-      action.info("1")
-    }
-    assertUnauthorized(infoResult)
-  }
-
-  test("ignore request fields that try to include uploadBy and user openid") {
+  test("allow anonymous calls and ignore request fields that try to include uploadBy and user openid") {
     val uploader = new User
     uploader.id = 9
     uploader.code = "uploader"
@@ -80,8 +61,7 @@ class DocWSTest extends AnyFunSuite, Matchers {
       "fields[docs]" -> "uploadBy,app,categories,filePath,archived",
       "fields[users]" -> "openid,password,mobile,email"
     )
-    val securityContext = new SecurityContext(Some(session), null, None, None)
-    val json = WsTestSupport.withContext(params, "/api/platform/oa/docs/all/1", Some(securityContext)) {
+    val json = WsTestSupport.withContext(params, "/api/platform/oa/docs/all/1") {
       action.list("all", "1").asInstanceOf[JsonObject]
     }
 
@@ -93,22 +73,6 @@ class DocWSTest extends AnyFunSuite, Matchers {
     Option(resource.relationships).exists(_.contains("categories")) shouldBe false
     resource.attributes.get("openid") shouldBe None
     json.get("included") shouldBe None
-  }
-
-  private def session: Session = {
-    new DefaultSession("sid", new DefaultAccount("alice", "Alice"), Instant.now,
-      new Session.Agent("test", "127.0.0.1", "test"), 1800)
-  }
-
-  private def assertUnauthorized(result: Any): Unit = {
-    result match {
-      case view: StatusView =>
-        view.status shouldBe 401
-        val body = view.body.asInstanceOf[JsonObject]
-        body.getInt("code") shouldBe 401
-        body.getString("msg") shouldBe "Unauthorized"
-      case other => fail(s"expected StatusView, got $other")
-    }
   }
 
   private def domainService: DomainService = new DomainService {

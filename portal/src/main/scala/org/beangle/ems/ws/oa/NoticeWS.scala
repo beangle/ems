@@ -24,7 +24,6 @@ import org.beangle.data.json.JsonAPI
 import org.beangle.data.json.JsonAPI.Context
 import org.beangle.ems.core.config.service.{AppService, DomainService}
 import org.beangle.ems.core.oa.model.{Notice, NoticeAttachment, NoticeStatus}
-import org.beangle.security.context.SecurityContext
 import org.beangle.she.webmvc.JsonAPISupport
 import org.beangle.webmvc.annotation.{mapping, param, response}
 import org.beangle.webmvc.support.ActionSupport
@@ -44,8 +43,7 @@ class NoticeWS(entityDao: EntityDao) extends ActionSupport, JsonAPISupport {
 
   @mapping(value = "{app}/{category}")
   @response
-  def list(@param("app") app: String, @param("category") category: String): AnyRef = {
-    if (!isLoggedIn) return ok(401, unauthorized())
+  def list(@param("app") app: String, @param("category") category: String): JsonObject = {
     val query = buildQuery(category)
     app match {
       case "all" => query.where("notice.app.domain=:domain", domainService.getDomain)
@@ -75,7 +73,6 @@ class NoticeWS(entityDao: EntityDao) extends ActionSupport, JsonAPISupport {
   @mapping(value = "{id}")
   @response
   def info(@param("id") id: String): AnyRef = {
-    if (!isLoggedIn) return ok(401, unauthorized())
     val query = OqlBuilder.from(classOf[Notice], "notice")
     query.where("notice.id=:id", id.toLong)
     query.where("notice.status=:status", NoticeStatus.Passed)
@@ -100,14 +97,4 @@ class NoticeWS(entityDao: EntityDao) extends ActionSupport, JsonAPISupport {
     not.put("docs", docs)
     not
   }
-
-  private def isLoggedIn: Boolean = {
-    try {
-      SecurityContext.get.isValid
-    } catch {
-      case _: NoSuchElementException => false
-    }
-  }
-
-  private def unauthorized(): JsonObject = JsonObject("code" -> 401, "msg" -> "Unauthorized")
 }
